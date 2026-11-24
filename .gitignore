@@ -1,2 +1,9 @@
 models/
 *.onnx
+third_party/*.tar.gz
+third_party/*.tgz
+third_party/test.tgz
+models/
+data/
+*.wav
+*.onnx

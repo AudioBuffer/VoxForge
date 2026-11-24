@@ -1,0 +1,187 @@
+VoxForgeSynth-101 组件清单  2026-11-24 09:31
+==================================================
+
+【一、自有源码】
+src/air.h                                               1.91 KiB
+src/breath.h                                            2.34 KiB
+src/crossfade.h                                         1.64 KiB
+src/dsl_lint.h                                          7.89 KiB
+src/dsl_regex.h                                         2.81 KiB
+src/dsp.h                                              10.96 KiB
+src/easing.h                                            2.71 KiB
+src/g2p_hybrid.h                                        1.79 KiB
+src/g2p_model.h                                         3.91 KiB
+src/g2p_phrase.h                                        4.22 KiB
+src/g2p_svs.h                                           2.40 KiB
+src/g2p_tts.h                                           1.12 KiB
+src/inn.h                                               3.49 KiB
+src/inn_stack.h                                         2.68 KiB
+src/ir.h                                               11.61 KiB
+src/japanese.h                                          4.12 KiB
+src/latent.h                                            3.72 KiB
+src/midi.h                                              7.75 KiB
+src/phoneme_names.h                                     3.04 KiB
+src/pinyin_dict.h                                       1.39 KiB
+src/pinyin_ipa.h                                        3.58 KiB
+src/pitch_curve.h                                       4.97 KiB
+src/prosody.h                                           1.93 KiB
+src/residual.h                                          1.74 KiB
+src/ring.h                                              2.09 KiB
+src/timestretch.h                                       2.33 KiB
+src/vocoder.h                                           9.40 KiB
+src/voice.h                                             1.57 KiB
+src/wav.h                                               1.07 KiB
+src/zh_pinyin.h                                        66.23 KiB
+src/zhtext.h                                            1.72 KiB
+src/backend/main.cpp                                   10.75 KiB
+src/frontend/main.cpp                                   5.53 KiB
+tests/g2p_dict_test.cpp                                 1.04 KiB
+tests/g2p_hybrid_test.cpp                               0.54 KiB
+tests/g2p_model_test.cpp                                0.67 KiB
+tests/g2p_phrase_test.cpp                               0.91 KiB
+tests/g2p_split_test.cpp                                0.91 KiB
+tests/g2p_test.cpp                                      0.51 KiB
+tests/inn_stack_test.cpp                                1.02 KiB
+tests/inn_test.cpp                                      0.76 KiB
+tests/ir_test.cpp                                       1.65 KiB
+tests/latent_test.cpp                                   1.72 KiB
+tests/phone_coverage.cpp                                2.61 KiB
+tools/bench.cpp                                         3.81 KiB
+tools/compare.cpp                                       7.46 KiB
+tools/ease_test.cpp                                     1.93 KiB
+tools/humanity_test.cpp                                 1.46 KiB
+tools/klatt_vowels.cpp                                  2.06 KiB
+tools/kt_bend.cpp                                       3.65 KiB
+tools/kt_demo.cpp                                       1.16 KiB
+tools/kt_dsl.cpp                                        6.23 KiB
+tools/kt_f0.cpp                                         3.73 KiB
+tools/kt_full.cpp                                       1.33 KiB
+tools/kt_line.cpp                                       3.28 KiB
+tools/kt_lint.cpp                                       1.92 KiB
+tools/kt_lua.cpp                                       13.24 KiB
+tools/kt_multi.cpp                                      6.69 KiB
+tools/kt_phrase.cpp                                     5.82 KiB
+tools/kt_say.cpp                                        2.38 KiB
+tools/kt_sf2.cpp                                        3.13 KiB
+tools/kt_sing.cpp                                      11.06 KiB
+tools/kt_siren.cpp                                      3.48 KiB
+tools/kt_tone.cpp                                       4.72 KiB
+tools/kt_vowel_test.cpp                                 1.42 KiB
+tools/kt_whisper.cpp                                    4.29 KiB
+tools/kt_zh.cpp                                         1.79 KiB
+tools/main.cpp                                          1.41 KiB
+tools/make_demo.cpp                                     2.67 KiB
+tools/mkdict.cpp                                        1.50 KiB
+tools/mkpin.cpp                                         5.48 KiB
+tools/rt_test.cpp                                       3.47 KiB
+tools/stretch_test.cpp                                  1.84 KiB
+scripts/auto.lua                                        0.17 KiB
+scripts/band.lua                                        0.41 KiB
+scripts/demo.lua                                        0.27 KiB
+scripts/gm128.lua                                       3.06 KiB
+scripts/human.lua                                       0.20 KiB
+scripts/mix.lua                                         0.39 KiB
+
+【二、第三方】
+third_party/klatt-tts/include/g2p/g2p.h                 1.87 KiB
+third_party/klatt-tts/include/g2p/g2p_dict.h            2.12 KiB
+third_party/klatt-tts/include/g2p/g2p_phones.h          1.01 KiB
+third_party/klatt-tts/include/tts/config.h              6.71 KiB
+third_party/klatt-tts/include/tts/klatt.h               8.32 KiB
+third_party/klatt-tts/include/tts/phonemes.h            2.65 KiB
+third_party/klatt-tts/include/tts/synth_internal.h      3.68 KiB
+third_party/klatt-tts/include/tts/synth_stream.h        4.08 KiB
+third_party/klatt-tts/include/tts/tts.h                 1.35 KiB
+third_party/klatt-tts/src/g2p_dict_data.h             447.95 KiB
+third_party/klatt-tts/src/g2p_lexicon.h                 0.00 KiB
+third_party/klatt-tts/src/g2p_numbers.h                 0.58 KiB
+third_party/klatt-tts/src/g2p_rules.h                   1.11 KiB
+third_party/tsf/tsf.h                                  90.55 KiB
+third_party/klatt-tts/src/config.cc                    10.21 KiB
+third_party/klatt-tts/src/g2p.cc                        2.30 KiB
+third_party/klatt-tts/src/g2p_dict.cc                   5.02 KiB
+third_party/klatt-tts/src/g2p_ipa.cc                    0.00 KiB
+third_party/klatt-tts/src/g2p_lexicon.cc                0.00 KiB
+third_party/klatt-tts/src/g2p_numbers.cc                5.80 KiB
+third_party/klatt-tts/src/g2p_phones.cc                 3.28 KiB
+third_party/klatt-tts/src/g2p_rules.cc                 12.60 KiB
+third_party/klatt-tts/src/ipa_tokens.cc                 6.04 KiB
+third_party/klatt-tts/src/klatt.cc                     11.25 KiB
+third_party/klatt-tts/src/phonemes.cc                   9.40 KiB
+third_party/klatt-tts/src/segment.cc                    0.00 KiB
+third_party/klatt-tts/src/segments.cc                   0.00 KiB
+third_party/klatt-tts/src/synth_internal.cc            10.72 KiB
+third_party/klatt-tts/src/synth_segments.cc             0.00 KiB
+third_party/klatt-tts/src/synth_stream.cc               5.47 KiB
+
+【三、按目录汇总】
+src                              194.42 KiB ( 0.19 MiB)
+tools                            153.35 KiB ( 0.15 MiB)
+scripts                            4.88 KiB ( 0.00 MiB)
+tests                             12.34 KiB ( 0.01 MiB)
+docs                              12.97 KiB ( 0.01 MiB)
+third_party/klatt-tts            577.38 KiB ( 0.56 MiB)
+third_party/tsf                   90.55 KiB ( 0.09 MiB)
+
+【四、总量】
+源码合计 1045.8 KiB = 1.0213 MiB
+
+【五、路径依赖（#include "..."）】
+src/backend/main.cpp               <- ir.h ring.h klatt.h phonemes.h 
+src/frontend/main.cpp              <- ir.h zhtext.h g2p_svs.h g2p_phrase.h ring.h wav.h 
+src/g2p_hybrid.h                   <- pinyin_dict.h zhtext.h 
+src/g2p_phrase.h                   <- zhtext.h      // utf8Chars 
+src/g2p_svs.h                      <- zhtext.h 
+src/g2p_tts.h                      <- g2p_svs.h 
+src/inn_stack.h                    <- inn.h 
+src/ir.h                           <- dsl_regex.h 
+src/pitch_curve.h                  <- easing.h 
+src/prosody.h                      <- pinyin_ipa.h 
+src/voice.h                        <- tts/config.h 
+src/zhtext.h                       <- zh_pinyin.h 
+tools/bench.cpp                    <- g2p.h pinyin_ipa.h voice.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h 
+tools/ease_test.cpp                <- pitch_curve.h easing.h wav.h 
+tools/humanity_test.cpp            <- wav.h pitch_curve.h 
+tools/klatt_vowels.cpp             <- klatt.h wav.h 
+tools/kt_bend.cpp                  <- g2p.h pinyin_ipa.h voice.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_demo.cpp                  <- tts/tts.h wav.h 
+tools/kt_dsl.cpp                   <- ir.h pinyin_ipa.h voice.h g2p.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_f0.cpp                    <- g2p.h pinyin_ipa.h voice.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_full.cpp                  <- tts/tts.h wav.h 
+tools/kt_line.cpp                  <- g2p.h voice.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_lint.cpp                  <- dsl_lint.h 
+tools/kt_lua.cpp                   <- g2p.h pinyin_ipa.h voice.h air.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h tsf.h 
+tools/kt_multi.cpp                 <- japanese.h midi.h pinyin_ipa.h voice.h g2p.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_phrase.cpp                <- g2p.h pinyin_ipa.h voice.h pitch_curve.h air.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_say.cpp                   <- japanese.h phoneme_names.h pinyin_ipa.h prosody.h voice.h g2p_phrase.h tts/tts.h wav.h 
+tools/kt_sf2.cpp                   <- tsf.h wav.h 
+tools/kt_sing.cpp                  <- g2p.h pinyin_ipa.h japanese.h voice.h breath.h residual.h midi.h pitch_curve.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_siren.cpp                 <- pinyin_ipa.h voice.h g2p.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_tone.cpp                  <- g2p.h pinyin_ipa.h voice.h g2p_phrase.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_vowel_test.cpp            <- klatt.h wav.h 
+tools/kt_whisper.cpp               <- g2p.h breath.h voice.h tts/config.h tts/klatt.h tts/phonemes.h tts/synth_internal.h wav.h 
+tools/kt_zh.cpp                    <- pinyin_dict.h pinyin_ipa.h phoneme_names.h g2p_phrase.h tts/tts.h wav.h 
+tools/main.cpp                     <- dsp.h wav.h 
+tools/make_demo.cpp                <- japanese.h phoneme_names.h pinyin_ipa.h voice.h g2p_phrase.h tts/tts.h wav.h 
+tools/rt_test.cpp                  <- vocoder.h wav.h 
+tools/stretch_test.cpp             <- timestretch.h wav.h 
+
+【六、核心头文件被谁用】
+ir.h             <- src/backend/main.cpp src/frontend/main.cpp tools/kt_dsl.cpp 
+dsl_lint.h       <- tools/kt_lint.cpp 
+pitch_curve.h    <- tools/kt_sing.cpp tools/ease_test.cpp tools/humanity_test.cpp tools/kt_bend.cpp tools/kt_phrase.cpp tools/kt_lua.cpp tools/kt_multi.cpp tools/kt_dsl.cpp tools/bench.cpp 
+easing.h         <- src/pitch_curve.h tools/ease_test.cpp 
+pinyin_ipa.h     <- src/prosody.h tools/kt_zh.cpp tools/kt_tone.cpp tools/kt_sing.cpp tools/kt_say.cpp tools/make_demo.cpp tools/kt_siren.cpp tools/kt_bend.cpp tools/kt_phrase.cpp tools/kt_lua.cpp tools/kt_multi.cpp tools/kt_dsl.cpp tools/bench.cpp tools/kt_f0.cpp 
+japanese.h       <- tools/kt_sing.cpp tools/kt_say.cpp tools/make_demo.cpp tools/kt_multi.cpp 
+breath.h         <- tools/kt_sing.cpp tools/kt_whisper.cpp 
+air.h            <- tools/kt_phrase.cpp tools/kt_lua.cpp 
+residual.h       <- tools/kt_sing.cpp 
+vocoder.h        <- tools/rt_test.cpp 
+midi.h           <- tools/kt_sing.cpp tools/kt_multi.cpp 
+
+【七、空文件（应删除）】
+  third_party/klatt-tts/src/g2p_ipa.cc
+  third_party/klatt-tts/src/g2p_lexicon.cc
+  third_party/klatt-tts/src/segments.cc
+  third_party/klatt-tts/src/synth_segments.cc
+  third_party/klatt-tts/src/segment.cc
