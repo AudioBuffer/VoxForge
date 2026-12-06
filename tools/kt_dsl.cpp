@@ -58,6 +58,10 @@ int main(int argc, char** argv) {
     const std::string inPath = argv[1];
     const std::string outPath = argv[2];
     const std::string voiceName = (argc > 3) ? argv[3] : "female";
+    // 可选：共振峰缩放 / 谱倾斜 / 开商（音色增强用）
+    const double fmtScale = (argc > 4) ? std::atof(argv[4]) : 1.0;
+    const double tiltDb   = (argc > 5) ? std::atof(argv[5]) : 8.0;
+    const double openQ    = (argc > 6) ? std::atof(argv[6]) : 0.40;
 
     // 读文件
     std::string src;
@@ -81,7 +85,9 @@ int main(int argc, char** argv) {
 
     tts::VoiceParams vp = tts::DefaultVoiceParams();
     vx::applyVoice(vx::voiceByName(voiceName), vp);
-    vp.source_tilt_db = 8.0f;
+    vp.formant_scale = (float)fmtScale;
+    vp.source_tilt_db = (float)tiltDb;
+    vp.glottal_open = (float)openQ;
     vp.formant_smooth_ms = 32.0f;
     vp.av_smooth_ms = 12.0f;
 

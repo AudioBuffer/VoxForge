@@ -143,16 +143,34 @@ def stage_build(args, cfg):
         f0 = extract_f0(y, cfg)
         dsl = ssml_from_alignment(items, f0, cfg)
         open("/tmp/_b.dsl", "w", encoding="utf-8").write(dsl)
-        subprocess.run([cfg["kt_dsl"], "/tmp/_b.dsl", "/tmp/_b.wav", "female"],
-                       check=True, capture_output=True)
+        # 音色增强：多个共振峰缩放/倾斜组合，模拟极端音色
+        variants = []
+        rng = np.random.default_rng(abs(hash(name)) % (2**31))
+        nvar = args.augment
+        for v in range(max(1, nvar)):
+            if v == 0:
+                fmt, tilt, oq = 1.0, 8.0, 0.40
+            else:
+                fmt = float(np.clip(rng.normal(1.0, 0.22), 0.65, 1.55))
+                tilt = float(np.clip(rng.normal(8.0, 3.0), 2.0, 16.0))
+                oq = float(np.clip(rng.normal(0.40, 0.12), 0.22, 0.72))
+            outp = f"/tmp/_b{v}.wav"
+            subprocess.run([cfg["kt_dsl"], "/tmp/_b.dsl", outp, "female",
+                            f"{fmt:.3f}", f"{tilt:.2f}", f"{oq:.3f}"],
+                           check=True, capture_output=True)
+            variants.append(outp)
 
         import soundfile as sf
-        ours, _ = sf.read("/tmp/_b.wav", dtype="float32")
-        m_real, m_ours = logmel(y, cfg), logmel(ours, cfg)
-        n = min(len(m_real), len(m_ours))
-        resid = (m_real[:n] - m_ours[:n]).astype(np.float32)
-        np.savez_compressed(out, mel_in=m_ours[:n], residual=resid, f0=f0[:n],
-                            meta=np.array([json.dumps(cfg)]))
+        m_real = logmel(y, cfg)
+        for v, op in enumerate(variants):
+            ours, _ = sf.read(op, dtype="float32")
+            m_ours = logmel(ours, cfg)
+            n = min(len(m_real), len(m_ours))
+            resid = (m_real[:n] - m_ours[:n]).astype(np.float32)
+            suffix = "" if v == 0 else f"_v{v}"
+            np.savez_compressed(out.replace(".npz", f"{suffix}.npz"),
+                                mel_in=m_ours[:n], residual=resid, f0=f0[:n],
+                                meta=np.array([json.dumps(cfg)]))
         log(f"  [{i+1}/{len(files)}] {name} 帧 {n}  "
             f"残差 std {resid.std():.2f}  {time.time()-t0:.0f}s")
 
@@ -315,6 +333,7 @@ def main():
     p.add_argument("--npz", default="data/residual")
     p.add_argument("--model", default="/tmp/residual_model.npz")
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--augment", type=int, default=1, help="每首歌的音色增强变体数")
     p.add_argument("--latent", type=int, default=DEFAULTS["latent"])
     p.add_argument("--hidden", type=int, default=DEFAULTS["hidden"])
     p.add_argument("--epochs", type=int, default=DEFAULTS["epochs"])
