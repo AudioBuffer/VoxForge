@@ -30,3 +30,32 @@ inline bool writeWav16(const std::string& path, const std::vector<float>& pcm, i
 }
 
 }  // namespace vx
+
+namespace vx {
+// 读 16bit 单声道 WAV
+inline bool readWav16(const std::string& path, std::vector<float>& out, int& sr) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    unsigned char h[44];
+    if (std::fread(h, 1, 44, f) != 44) { std::fclose(f); return false; }
+    sr = h[24] | (h[25] << 8) | (h[26] << 16) | (h[27] << 24);
+    const int ch = h[22] | (h[23] << 8);
+    std::vector<unsigned char> raw;
+    unsigned char buf[8192];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) raw.insert(raw.end(), buf, buf + n);
+    std::fclose(f);
+    const size_t frames = raw.size() / (2 * (size_t)ch);
+    out.assign(frames, 0.0f);
+    for (size_t i = 0; i < frames; ++i) {
+        float acc = 0.0f;
+        for (int c = 0; c < ch; ++c) {
+            int16_t s;
+            std::memcpy(&s, &raw[(i * ch + c) * 2], 2);
+            acc += s / 32768.0f;
+        }
+        out[i] = acc / ch;
+    }
+    return true;
+}
+}  // namespace vx
