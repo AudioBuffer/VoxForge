@@ -136,10 +136,20 @@ def stage_build(args, cfg):
 
         aj = f"/tmp/{name}.align.json"
         # 低内存分块对齐（整首 MMS_FA 会吃掉 3–5GB，导致系统杀进程）
-        subprocess.run([sys.executable,
-                        os.path.join(os.path.dirname(__file__), "align_chunked.py"),
-                        wav, lyric, aj, "20"], check=True)
+        rc = subprocess.run([sys.executable,
+                             os.path.join(os.path.dirname(__file__), "align_chunked.py"),
+                             wav, lyric, aj, "20"], check=False).returncode
+        if rc != 0:
+            log(f"  [{i+1}] {name} 对齐进程失败（{rc}），跳过")
+            continue
         items = json.load(open(aj, encoding="utf-8"))
+        if not items:
+            # 重试一次（内存可能被系统暂时占用）
+            time.sleep(20)
+            subprocess.run([sys.executable,
+                            os.path.join(os.path.dirname(__file__), "align_chunked.py"),
+                            wav, lyric, aj, "20"], check=False)
+            items = json.load(open(aj, encoding="utf-8"))
         if not items:
             log(f"  [{i+1}] {name} 对齐结果为空（内存不足或音频异常），跳过")
             continue

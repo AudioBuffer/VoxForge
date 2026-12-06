@@ -76,7 +76,7 @@ def main():
         s, e = int(ci * chunk_s * SR), int(min(len(y), (ci + 1) * chunk_s * SR))
         if e - s < SR // 2:
             break
-        if avail_mb() < 1500:
+        if avail_mb() < 800:
             print(f"内存不足，停在块 {ci}", file=sys.stderr)
             break
 
@@ -93,9 +93,22 @@ def main():
         with torch.inference_mode():
             emission, _ = model(wav)
         log_probs = torch.log_softmax(emission[0], dim=-1)
+
+        # CTC 要求 targets 长度 < 帧数；超出则截断（该块音节过多）
+        max_t = max(1, log_probs.shape[0] - 1)
+        if len(tids) > max_t:
+            print(f"  块 {ci+1}: 字母 {len(tids)} > 帧 {log_probs.shape[0]}，截断到 {max_t}",
+                  file=sys.stderr)
+            tids = tids[:max_t]
         targets = torch.tensor([tids], dtype=torch.int32)
-        aligned, scores = torchaudio.functional.forced_align(
-            log_probs.unsqueeze(0), targets, blank=0)
+        try:
+            aligned, scores = torchaudio.functional.forced_align(
+                log_probs.unsqueeze(0), targets, blank=0)
+        except RuntimeError as ex:
+            print(f"  块 {ci+1} 对齐失败，跳过: {ex}", file=sys.stderr)
+            del wav, emission, log_probs
+            gc.collect()
+            continue
         spans = torchaudio.functional.merge_tokens(aligned[0], scores[0])
 
         idx = 0
