@@ -135,8 +135,10 @@ def stage_build(args, cfg):
             continue
 
         aj = f"/tmp/{name}.align.json"
-        subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "align.py"),
-                        wav, lyric, aj], check=True, capture_output=True)
+        # 低内存分块对齐（整首 MMS_FA 会吃掉 3–5GB，导致系统杀进程）
+        subprocess.run([sys.executable,
+                        os.path.join(os.path.dirname(__file__), "align_chunked.py"),
+                        wav, lyric, aj, "20"], check=True)
         items = json.load(open(aj, encoding="utf-8"))
 
         y = load_audio(wav, cfg)

@@ -13,6 +13,7 @@ import json
 import sys
 import numpy as np
 import torch
+torch.set_num_threads(2)
 import torchaudio
 import soundfile as sf
 import librosa
