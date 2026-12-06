@@ -140,6 +140,9 @@ def stage_build(args, cfg):
                         os.path.join(os.path.dirname(__file__), "align_chunked.py"),
                         wav, lyric, aj, "20"], check=True)
         items = json.load(open(aj, encoding="utf-8"))
+        if not items:
+            log(f"  [{i+1}] {name} 对齐结果为空（内存不足或音频异常），跳过")
+            continue
 
         y = load_audio(wav, cfg)
         f0 = extract_f0(y, cfg)
