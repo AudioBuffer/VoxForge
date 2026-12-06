@@ -58,8 +58,45 @@ int main(int argc, char** argv) {
         std::copy(frames[t].begin(), frames[t].end(),
                   melFlat.begin() + (long)(t * vx::Mel128::kMels));
 
-    auto f0 = estimateF0(x);
+    // 优先用引擎导出的 <in.wav>.f0（精确），否则自相关估算
+    std::vector<float> f0;
+    {
+        const std::string f0p = std::string(argv[1]) + ".f0";
+        if (FILE* ff = std::fopen(f0p.c_str(), "rb")) {
+            float v;
+            while (std::fread(&v, sizeof v, 1, ff) == 1) f0.push_back(v);
+            std::fclose(ff);
+            std::printf("使用外部 F0: %zu 帧（5ms 帧 → 重采样到 %zu 帧）\n", f0.size(), T);
+            std::vector<float> mapped(T, 0.0f);
+            for (size_t i = 0; i < T; ++i) {
+                const size_t idx = (size_t)(i * vx::Mel128::kHop * 1000.0 / 44100.0 / 5.0);
+                mapped[i] = idx < f0.size() ? f0[idx] : 0.0f;
+            }
+            f0.swap(mapped);
+        } else {
+            f0 = estimateF0(x);
+        }
+    }
     f0.resize(T, 0.0f);
+    // 清浊判定：自相关峰太低的帧强制 f0=0（辅音/静音）
+    {
+        const int W = 1024;
+        int zeroed = 0;
+        for (size_t i = 0; i < T; ++i) {
+            const size_t off = i * (size_t)vx::Mel128::kHop;
+            if (off + (size_t)W >= x.size()) { f0[i] = 0.0f; continue; }
+            double e0 = 0.0;
+            for (int k = 0; k < W; k += 2) e0 += (double)x[off + (size_t)k] * x[off + (size_t)k];
+            if (e0 < 1e-6) { f0[i] = 0.0f; ++zeroed; continue; }
+            const int lag = (f0[i] > 20.0f) ? (int)(44100.0 / f0[i]) : 0;
+            if (lag <= 0 || lag >= W) { f0[i] = 0.0f; ++zeroed; continue; }
+            double c = 0.0;
+            for (int k = 0; k < W - lag; k += 2) c += (double)x[off + (size_t)k] * x[off + (size_t)(k + lag)];
+            const double r = c / std::max(1e-9, e0 * 0.5);
+            if (r < 0.30) { f0[i] = 0.0f; ++zeroed; }
+        }
+        std::printf("清音帧 %d / %zu\n", zeroed, T);
+    }
 
     vx::NsfSession sess;
     if (!sess.open(argv[3], 8)) {
