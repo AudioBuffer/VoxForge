@@ -2,7 +2,11 @@
 #pragma once
 #include <cstdio>
 #include <cstring>
+#if defined(_WIN32)
+#include <windows.h>
+#else
 #include <dlfcn.h>
+#endif
 #include <string>
 #include <vector>
 
@@ -76,6 +80,12 @@ public:
 
 private:
     static const OrtApi* loadApi() {
+#if defined(_WIN32)
+        HMODULE h = LoadLibraryA("onnxruntime.dll");
+        if (!h) return nullptr;
+        using GetBaseFn = const OrtApiBase* (*)();
+        auto getBase = (GetBaseFn)(void*)GetProcAddress(h, "OrtGetApiBase");
+#else
         void* h = dlopen("libonnxruntime.so", RTLD_NOW | RTLD_LOCAL);
         if (!h) h = dlopen("libonnxruntime.so.1.32.0", RTLD_NOW | RTLD_LOCAL);
         if (!h) h = dlopen("third_party/ort/libonnxruntime.so.1.32.0", RTLD_NOW | RTLD_LOCAL);
@@ -84,6 +94,7 @@ private:
         if (!h) return nullptr;
         using GetBaseFn = const OrtApiBase* (*)();
         auto getBase = (GetBaseFn)dlsym(h, "OrtGetApiBase");
+#endif
         if (!getBase) return nullptr;
         const OrtApiBase* base = getBase();
         // 逐级降版本请求，兼容不同运行时

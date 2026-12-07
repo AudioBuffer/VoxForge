@@ -2,6 +2,7 @@
 //
 // 职责：打包 IR → 拉起后端进程 → 从共享内存环形缓冲取 PCM → 落盘/播放
 // 与后端之间只有 stdin（IR）与共享内存（PCM），没有 DSO 依赖。
+#include "ipc.h"
 #include "ir.h"
 #include "zhtext.h"
 #include "g2p_svs.h"
@@ -14,11 +15,13 @@
 #include <unistd.h>
 #include <array>
 #include <algorithm>
+#include <memory>
 #include <vector>
 #include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <memory>
 #include <vector>
 
 int main(int argc, char** argv) {
@@ -85,10 +88,10 @@ int main(int argc, char** argv) {
     std::printf("IR %zu 字节\n", irText.size());
 
     // 2) 共享内存
-    char shmName[64];
-    std::snprintf(shmName, sizeof shmName, "/voxsynth_%d", (int)getpid());
-    shm_unlink(shmName);
     const size_t bytes = sizeof(vx::RingHeader) + capFloats * sizeof(float);
+    char shmName[64] = {0};
+    std::snprintf(shmName, sizeof shmName, "/voxsynth_%d", (int)getpid());
+    std::unique_ptr<vx::IpcChannel> chan(vx::createIpcChannel());
 
     // 3) 拉起后端（IPC：stdin 传 IR）
     int toChild[2];
@@ -106,16 +109,13 @@ int main(int argc, char** argv) {
     (void)written;
     close(toChild[1]);
 
-    // 4) 等映射就绪
-    int fd = -1;
-    for (int i = 0; i < 200; ++i) {
-        fd = shm_open(shmName, O_RDWR, 0600);
-        if (fd >= 0) break;
-        usleep(5000);
+    // 4) 等映射就绪（后端创建共享区）
+    void* base = nullptr;
+    for (int i = 0; i < 2000 && !base; ++i) {
+        if (chan->attach(shmName, bytes)) base = chan->data();
+        else usleep(5000);
     }
-    if (fd < 0) { std::perror("shm_open"); return 1; }
-    void* base = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    if (base == MAP_FAILED) { std::perror("mmap"); return 1; }
+    if (!base) { std::fprintf(stderr, "共享区连接失败\n"); return 1; }
     auto* hdr = static_cast<vx::RingHeader*>(base);
     auto* data = reinterpret_cast<const float*>(
         static_cast<const char*>(base) + sizeof(vx::RingHeader));
@@ -134,9 +134,7 @@ int main(int argc, char** argv) {
     waitpid(pid, &status, 0);
     // 必须在 munmap 之前读走需要的数据，否则就是悬垂访问
     const int sr = (int)hdr->sampleRate.load();
-    munmap(base, bytes);
-    close(fd);
-    shm_unlink(shmName);
+    chan->close();
 
     vx::writeWav16(outPath, pcm, sr ? sr : 44100);
     std::printf("%s  %.2fs  后端退出码 %d\n", outPath, pcm.size() / 44100.0,

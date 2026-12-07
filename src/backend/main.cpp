@@ -1,5 +1,6 @@
 // voxsynth-backend —— AGPLv3 核心进程
 // stdin 读工程 IR（Project 格式）→ 解析 → Klatt 渲染 → 共享内存环形缓冲输出 PCM
+#include "ipc.h"
 #include "ir.h"
 #include "ring.h"
 #include "klatt.h"
@@ -13,6 +14,7 @@
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <memory>
 #include <vector>
 
 namespace {
@@ -101,11 +103,13 @@ int main(int argc, char** argv) {
     const size_t capFloats = (size_t)std::strtoull(argv[2], nullptr, 10);
 
     const size_t bytes = sizeof(vx::RingHeader) + capFloats * sizeof(float);
-    const int fd = shm_open(shmName, O_CREAT | O_RDWR, 0600);
-    if (fd < 0) { std::perror("shm_open"); return 1; }
-    if (ftruncate(fd, (off_t)bytes) != 0) { std::perror("ftruncate"); return 1; }
-    void* base = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    if (base == MAP_FAILED) { std::perror("mmap"); return 1; }
+    std::unique_ptr<vx::IpcChannel> chan(vx::createIpcChannel());
+    std::string endpoint;
+    if (!chan->create(std::string(shmName).substr(1), bytes, endpoint) || !chan->data()) {
+        std::fprintf(stderr, "共享区创建失败\n");
+        return 1;
+    }
+    void* base = chan->data();
     auto* hdr = static_cast<vx::RingHeader*>(base);
     auto* data = reinterpret_cast<float*>(static_cast<char*>(base) + sizeof(vx::RingHeader));
     hdr->capacity.store((uint32_t)capFloats, std::memory_order_relaxed);

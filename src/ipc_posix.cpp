@@ -16,7 +16,7 @@ public:
     ~PosixChannel() override { close(); }
 
     bool create(const std::string& name, size_t bytes, std::string& endpoint) override {
-        name_ = "/vx_" + name;
+        name_ = (!name.empty() && name[0] == '/') ? name : ("/" + name);
         shm_unlink(name_.c_str());
         fd_ = shm_open(name_.c_str(), O_CREAT | O_RDWR, 0600);
         if (fd_ < 0) return false;
