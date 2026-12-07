@@ -15,6 +15,7 @@ import soundfile as sf
 
 KT_LUA = "/tmp/kt_lua"
 KT_SF2 = "/tmp/kt_sf2"
+KT_DSL = "/tmp/kt_dsl"
 SF2 = "/storage/emulated/0/ 我的文件/TimGM6mb.sf2"
 AUDIO_WT = "/tmp/voxaudio"
 AUDIO_DIR = os.path.join(AUDIO_WT, "audio")
@@ -80,6 +81,41 @@ def render(voice, dur_ms):
     return (y.mean(1) if y.ndim > 1 else y), sr
 
 MELODY = ["C5","C5","G5","G5","A5","A5","G5","F5","F5","E5","E5","D5","D5","C5"]
+
+FLUTE = ["C5","C5","G5","G5","A5","A5","G5","F5","F5","E5","E5","D5","D5","C5"]
+
+def flute_orbit(turns=3.0, turn_sec=2.2, step=0.26):
+    """长笛环绕：声像绕头转（无干声人声）"""
+    total = int((len(FLUTE) * step + 1.5) * SR)
+    mono = np.zeros(total, np.float32)
+    for i in range(int(np.ceil(turns * turn_sec / (len(FLUTE) * step)))):
+        for j, n in enumerate(FLUTE):
+            p = "/tmp/voxserve_flute.wav"
+            subprocess.run([KT_SF2, p, SF2, "73", f"{step:.3f}", n], capture_output=True)
+            y, _ = sf.read(p, dtype="float32")
+            y = y.mean(1) if y.ndim > 1 else y
+            off = int((i * len(FLUTE) + j) * step * SR)
+            if off >= total: break
+            e = min(total, off + len(y))
+            mono[off:e] += y[:e - off]
+    n = len(mono)
+    t = np.arange(n) / SR
+    w = 2 * np.pi / turn_sec
+    pan = np.sin(w * t); depth = np.cos(w * t)
+    a = (pan + 1) * 0.5
+    gL = np.cos(a * np.pi / 2); gR = np.sin(a * np.pi / 2)
+    out = np.zeros((n, 2), np.float32)
+    seg = 512; lp = 0.0
+    for s0 in range(0, n, seg):
+        e = min(n, s0 + seg)
+        back = (depth[s0] + 1) * 0.5
+        cut = 20000.0 * (0.22 ** back)
+        alpha = 1 - np.exp(-2 * np.pi * cut / SR)
+        for i in range(s0, e):
+            lp += alpha * (mono[i] - lp)
+            out[i, 0] = lp * gL[i]
+            out[i, 1] = lp * gR[i]
+    return out
 
 def piano_panned(step_sec, gain=0.5):
     """每个音符单独渲染，左右交替声像"""
@@ -152,7 +188,10 @@ max-height:320px;overflow:auto;color:#9aa6b8}
 .badge{display:inline-block;background:#1f2a3a;color:#7fb0ff;padding:1px 6px;
 font-size:10px;margin-left:6px}
 </style>
+<div style="display:flex;align-items:center;justify-content:space-between">
 <h1>VoxForge 试听</h1>
+<button style="width:auto;padding:8px 14px;margin:0" onclick="openEditor()">编辑器</button>
+</div>
 <div class=sub id=sub>加载中…</div>
 <div class=grid>
 <button onclick="go('male',260,0)">男声 260ms</button>
@@ -163,11 +202,61 @@ font-size:10px;margin-left:6px}
 <button onclick="go('child',260,1)">童声 + 低音</button>
 <button onclick="go('child',260,2)">童声 + 钢琴左右跳</button>
 <button onclick="go('male',260,2)">男声 + 钢琴左右跳</button>
+<button onclick="go('male',260,3)">长笛环绕 3 圈</button>
 </div>
 <div class=card><h2>最新</h2><div id=latest>—</div>
 <audio id=au controls autoplay></audio></div>
 <div class=card><h2>Git 记录 <span id=gitinfo></span></h2>
 <div class=git id=gitlog></div></div>
+<div id=ed style="display:none;position:fixed;inset:0;background:#0f1216;padding:12px;
+overflow:auto;z-index:9">
+<div style="display:flex;gap:8px;margin-bottom:8px">
+<button style="width:auto;padding:8px 14px" onclick="renderDsl()">合成</button>
+<select id=voice style="background:#1d222b;color:#c8d0de;border:1px solid #2c3340;padding:8px">
+<option value=female>女声</option><option value=male selected>男声</option>
+<option value=child>童声</option></select>
+<button style="width:auto;padding:8px 14px" onclick="closeEditor()">关闭</button>
+</div>
+<textarea id=dsl spellcheck=false style="width:100%;height:62vh;background:#161a21;color:#c8d0de;
+border:1px solid #2c3340;font-family:ui-monospace,monospace;font-size:13px;padding:10px;
+line-height:1.6;tab-size:2"></textarea>
+<div id=edmsg style="color:#7d879a;font-size:12px;margin-top:8px"></div>
+</div>
+<script>
+const SAMPLE = `{
+[synthesizer_start]
+[歌词,歌词音素切分,发音时长,发音位置,特殊参数]
+[ni,n/i,600,10,NaN]
+[hao,h/ao,600,620,NaN]
+[synthesizer_end]
+}
+{
+[F0_start]
+["10,0.01","600,0.60","262,0.26",NaN]
+["620,0.62","600,0.60","330,0.33",NaN]
+[F0_end]
+}`;
+function openEditor(){
+  document.getElementById('ed').style.display='block';
+  const t=document.getElementById('dsl');
+  if(!t.value) t.value=SAMPLE;
+}
+function closeEditor(){ document.getElementById('ed').style.display='none'; }
+function renderDsl(){
+  const dsl=document.getElementById('dsl').value;
+  const voice=document.getElementById('voice').value;
+  document.getElementById('edmsg').textContent='合成中…';
+  fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({dsl:dsl,voice:voice})})
+    .then(r=>r.json()).then(j=>{
+      if(j.error){document.getElementById('edmsg').textContent='失败: '+j.error;return;}
+      document.getElementById('edmsg').textContent='已生成 '+j.name;
+      const au=document.getElementById('au');
+      au.src='/audio/'+encodeURIComponent(j.name); au.play();
+      load();
+    }).catch(e=>document.getElementById('edmsg').textContent='失败 '+e);
+}
+</script>
 <script>
 function load(){
   fetch('/state').then(r=>r.json()).then(s=>{
@@ -205,6 +294,37 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        if self.path != "/render":
+            return self._send(404, b"?")
+        n = int(self.headers.get("Content-Length", "0"))
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return self._send(400, b"bad json")
+        dsl = body.get("dsl", "")
+        voice = body.get("voice", "male")
+        if not dsl.strip():
+            return self._send(200, json.dumps({"error": "DSL 为空"}).encode(),
+                              "application/json")
+        dslp = "/tmp/voxserve_edit.dsl"
+        wavp = "/tmp/voxserve_edit.wav"
+        open(dslp, "w", encoding="utf-8").write(dsl)
+        r = subprocess.run([KT_DSL, dslp, wavp, voice], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(wavp):
+            return self._send(200, json.dumps(
+                {"error": (r.stderr or "渲染失败").strip()[:300]}).encode(),
+                "application/json")
+        y, sr = sf.read(wavp, dtype="float32")
+        mono = y.mean(1) if y.ndim > 1 else y
+        st = spatialize(mono, 0.0, -0.2, 0.2)
+        st *= 0.9 / max(1e-6, float(np.abs(st).max()))
+        bio = io.BytesIO()
+        sf.write(bio, st, sr, format="WAV")
+        name = archive(bio.getvalue(), f"编辑器_{voice}")
+        return self._send(200, json.dumps({"name": name}).encode(),
+                          "application/json")
+
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
@@ -241,7 +361,10 @@ class H(BaseHTTPRequestHandler):
                 if dR < len(y): dbl[dR:, 1] += y[:len(y) - dR] * 0.40
                 st = main + dbl
                 desc = f"{'男声' if voice=='male' else '童声'}_{dur}ms"
-                if inst == 2:
+                if inst == 3:
+                    st = flute_orbit(3.0, 2.2, dur / 1000.0)
+                    desc = "长笛环绕3圈"
+                elif inst == 2:
                     step = dur / 1000.0
                     pn = piano_panned(step, 0.55)
                     n = max(len(st), len(pn))
