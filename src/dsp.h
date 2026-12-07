@@ -10,6 +10,7 @@
 // 只用标准库。
 
 #pragma once
+#include "compat.h"
 #include <array>
 #include <algorithm>
 #include <cmath>

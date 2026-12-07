@@ -4,6 +4,7 @@
 //   sr 44100, n_fft 2048, hop 512, 128 mels, fmin 40, fmax 16000,
 //   win=periodic hann, power=2.0, log(max(x,1e-5))
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>

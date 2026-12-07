@@ -7,6 +7,7 @@
 //
 // 输出逐帧 f0（Hz）。
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

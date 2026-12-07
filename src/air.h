@@ -5,6 +5,7 @@
 //
 // 做法：白噪声 -> 带通(8kHz) -> 乘上语音包络 -> 低电平叠加
 #pragma once
+#include "compat.h"
 #include <cmath>
 #include <cstddef>
 #include <random>

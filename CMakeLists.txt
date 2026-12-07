@@ -63,14 +63,24 @@ else()
 endif()
 
 # ---------- 双进程 IPC（仅类 Unix，Windows 走命名管道后续适配） ----------
+if(WIN32)
+  set(VF_IPC_SRC src/ipc_win32.cpp)
+else()
+  set(VF_IPC_SRC src/ipc_posix.cpp)
+endif()
+add_library(vfipc STATIC ${VF_IPC_SRC})
+target_include_directories(vfipc PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+if(UNIX)
+  target_link_libraries(vfipc PUBLIC rt)
+endif()
+
 if(UNIX)
   add_executable(voxforge-backend src/backend/main.cpp)
-  target_link_libraries(voxforge-backend PRIVATE vfcore)
+  target_link_libraries(voxforge-backend PRIVATE vfcore vfipc)
 
   add_executable(voxforge-frontend src/frontend/main.cpp)
-  target_link_libraries(voxforge-frontend PRIVATE vfcore)
-else()
-  message(STATUS "Windows: IPC 层待适配（计划用命名管道 + 共享内存映射文件）")
+  target_link_libraries(voxforge-frontend PRIVATE vfcore vfipc)
+  # Windows 的启动入口待接（CreateProcess），通道层已可用
 endif()
 
 install(TARGETS bench kt_dsl kt_lint kt_multi kt_phrase kt_sing kt_sf2

@@ -7,6 +7,7 @@
 //
 // 全程单声道、无外部依赖。
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>

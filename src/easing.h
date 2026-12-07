@@ -11,6 +11,7 @@
 //   sharp       (0.4, 0, 0.2, 1)    起步快收尾慢，转音最常用
 //   soft        (0.5, 0, 0.5, 1)    对称柔和
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <string>

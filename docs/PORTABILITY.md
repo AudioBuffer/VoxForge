@@ -76,3 +76,18 @@
 3. **dlopen 抽象**（ORT 可选）
 4. **CMake 依赖探测 + 功能开关**
 5. **CI：三平台编译验证**
+
+## 改造进度
+
+| 步骤 | 状态 | 说明 |
+|---|---|---|
+| 1. MSVC 宏兼容 | ✅ | `src/compat.h`（M_PI / ssize_t / restrict / export） |
+| 2. IPC 抽象 | ✅ | `src/ipc.h` + `ipc_posix.cpp` + `ipc_win32.cpp` |
+| 3. dlopen 抽象 | ⏳ | Windows 需 LoadLibrary 分支 |
+| 4. CMake 依赖探测 | ✅ | 已加 vfipc 目标，LuaJIT 缺失自动跳过 |
+| 5. 三平台 CI | ✅ | `.github/workflows/build.yml` |
+
+### 仍需人工处理
+
+- `src/frontend/main.cpp` / `src/backend/main.cpp` 仍直接调用 fork/shm，
+  应改用 `vx::createIpcChannel()`；Windows 启动入口（CreateProcess）尚未实现。

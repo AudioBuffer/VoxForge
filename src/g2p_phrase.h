@@ -6,6 +6,7 @@
 //
 // 策略：最长匹配词组（最多 8 字），命中即用；否则查单字取首读音。
 #pragma once
+#include "compat.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

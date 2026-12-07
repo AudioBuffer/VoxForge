@@ -5,6 +5,7 @@
 //
 // 这里对渲染后的单声道波形做交叠，长度可调（典型 40~80ms）。
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

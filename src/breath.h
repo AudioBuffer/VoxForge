@@ -7,6 +7,7 @@
 //
 // 这里用「噪声 + 带通 + 包络」生成，参数按听感调过。
 #pragma once
+#include "compat.h"
 #include <cmath>
 #include <random>
 #include <vector>

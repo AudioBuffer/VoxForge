@@ -1,0 +1,35 @@
+name: build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 LuaJIT (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libluajit-5.1-dev zlib1g-dev
+
+      - name: 安装依赖 (macOS)
+        if: runner.os == 'macOS'
+        run: brew install luajit
+
+      - name: 配置
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: 编译
+        run: cmake --build build --config Release -j 4
+
+      - name: 冒烟测试
+        shell: bash
+        run: |
+          set -e
+          exe=./build/kt_phrase
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=./build/Release/kt_phrase.exe; fi
+          "$exe" /tmp/smoke.wav "ni:220 hao:247" 400 50 1.0 0

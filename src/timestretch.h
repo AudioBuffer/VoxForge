@@ -5,6 +5,7 @@
 //
 // 用法：先慢速合成（发音完整），再压到目标速度。
 #pragma once
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
