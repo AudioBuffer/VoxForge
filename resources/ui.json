@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "size": [1080, 2301],
+  "widgets": [
+    {"id": "topbar", "type": "panel", "rect": [0, 0, 1080, 96], "color": [0.10, 0.11, 0.13]},
+    {"id": "btn_play", "type": "button", "rect": [24, 16, 128, 64], "color": [0.16, 0.45, 0.85], "text": "btn_play", "action": "play"},
+    {"id": "btn_stop", "type": "button", "rect": [168, 16, 128, 64], "color": [0.30, 0.31, 0.35], "text": "btn_stop", "action": "stop"},
+    {"id": "btn_save", "type": "button", "rect": [312, 16, 128, 64], "color": [0.20, 0.55, 0.35], "text": "btn_save", "action": "save"},
+    {"id": "panel_track", "type": "panel", "rect": [0, 96, 360, 1800], "color": [0.12, 0.13, 0.16]},
+    {"id": "panel_edit", "type": "panel", "rect": [360, 96, 720, 1800], "color": [0.14, 0.15, 0.18]},
+    {"id": "lbl_track_list", "type": "label", "rect": [16, 112, 300, 40], "text": "lbl_track_list"},
+    {"id": "lbl_piano_roll", "type": "label", "rect": [376, 112, 400, 40], "text": "lbl_piano_roll"},
+    {"id": "piano_roll", "type": "canvas", "rect": [376, 160, 688, 900], "color": [0.09, 0.10, 0.12]},
+    {"id": "waveform", "type": "canvas", "rect": [376, 1080, 688, 300], "color": [0.08, 0.09, 0.11]},
+    {"id": "statusbar", "type": "panel", "rect": [0, 2200, 1080, 101], "color": [0.10, 0.11, 0.13]}
+  ]
+}
