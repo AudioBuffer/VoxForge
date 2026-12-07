@@ -13,9 +13,48 @@
 #include <cstdio>
 #include <regex>
 #include <string>
+#include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace vx {
+
+// 客户端语言：VOXFORGE_LANG > LC_ALL > LANG，默认中文
+inline bool langIsZh() {
+    const char* e = std::getenv("VOXFORGE_LANG");
+    if (!e) e = std::getenv("LC_ALL");
+    if (!e || !*e) e = std::getenv("LANG");
+    if (e && std::strncmp(e, "en", 2) == 0) return false;
+    return true;
+}
+inline std::string loc(const char* zh, const char* en) { return langIsZh() ? zh : en; }
+
+// 双单位（毫秒,秒）校对：不一致时以毫秒为准回写，并返回原文
+inline int reconcileDualUnits(std::string& line, std::string& original) {
+    static const std::regex kPair(R"("(\d+)\s*,\s*([-+]?\d*\.?\d+)\s*")");
+    std::vector<std::pair<size_t, std::pair<std::string, std::string>>> fixes;
+    for (auto it = std::sregex_iterator(line.begin(), line.end(), kPair);
+         it != std::sregex_iterator(); ++it) {
+        const long ms = std::atol((*it)[1].str().c_str());
+        const double sec = std::atof((*it)[2].str().c_str());
+        if (std::fabs(sec - ms / 1000.0) <= 0.002) continue;
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "\"%ld,%.3f\"", ms, ms / 1000.0);
+        fixes.push_back({(size_t)it->position(), {it->str(), buf}});
+    }
+    if (fixes.empty()) return 0;
+    original.clear();
+    for (const auto& f : fixes) {
+        if (!original.empty()) original += " ";
+        original += f.second.first;
+    }
+    for (size_t i = fixes.size(); i-- > 0;) {
+        line.replace(fixes[i].first, fixes[i].second.first.size(), fixes[i].second.second);
+    }
+    return (int)fixes.size();
+}
+
+
 
 struct DslWarning {
     int line = 0;        // 1 基行号
@@ -90,6 +129,7 @@ inline DslLintResult lintDsl(const std::string& src) {
     int lyricIdx = -1, f0Idx = -1;
     double lastPos = -1e9;
 
+    bool inF0 = false;
     for (size_t i = 0; i < lines.size(); ++i) {
         std::string line = lines[i];
         const int lineNo = (int)i + 1;
@@ -151,6 +191,7 @@ inline DslLintResult lintDsl(const std::string& src) {
             }
         } else if (mode == kF0) {
             if (fields.size() < 3) continue;
+            if (!inF0) { lastPos = 0; inF0 = true; }
             if (fields[0].find("按毫秒计") != std::string::npos) continue;
             ++f0Idx;
 
@@ -158,10 +199,6 @@ inline DslLintResult lintDsl(const std::string& src) {
             const auto dur = pairNumbers(fields[1]);
             const auto hz = pairNumbers(fields[2]);
 
-            if (pos.size() >= 2 && std::fabs(pos[1] - pos[0] / 1000.0) > 0.002)
-                warns.push_back({lineNo, f0Idx, "单位", "位置秒与毫秒不一致，以毫秒为准"});
-            if (dur.size() >= 2 && std::fabs(dur[1] - dur[0] / 1000.0) > 0.002)
-                warns.push_back({lineNo, f0Idx, "单位", "时长秒与毫秒不一致，以毫秒为准"});
             if (!hz.empty() && (hz[0] < 20 || hz[0] > 2000))
                 warns.push_back({lineNo, f0Idx, "范围", "音高超出 20~2000Hz"});
             if (fields.size() > 3) {
@@ -173,6 +210,16 @@ inline DslLintResult lintDsl(const std::string& src) {
                 if (pos[0] < lastPos)
                     warns.push_back({lineNo, f0Idx, "顺序", "控制点位置比上一行小"});
                 lastPos = std::max(lastPos, pos[0]);
+            }
+        }
+
+        // 双单位校对：以毫秒为准回写
+        {
+            std::string orig;
+            const int n = reconcileDualUnits(line, orig);
+            if (n > 0) {
+                warns.push_back({lineNo, -1, "单位",
+                                 loc("该行秒与毫秒不对应 已修改 原值为","seconds/ms mismatch, fixed to ms, original=") + orig});
             }
         }
 
