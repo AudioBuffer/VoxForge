@@ -373,6 +373,11 @@ KlattParams MakeKlattParams(const VoiceParams& vp) {
   kp.f5 = vp.f5 * vp.formant_scale;
   kp.b5 = vp.b5;
   kp.f6 = (vp.f6 > 0.0f) ? vp.f6 * vp.formant_scale : vp.f6;
+  kp.f7 = (vp.f7 > 0.0f) ? vp.f7 * vp.formant_scale : vp.f7;
+  kp.f8 = (vp.f8 > 0.0f) ? vp.f8 * vp.formant_scale : vp.f8;
+  kp.f9 = (vp.f9 > 0.0f) ? vp.f9 * vp.formant_scale : vp.f9;
+  kp.f10 = (vp.f10 > 0.0f) ? vp.f10 * vp.formant_scale : vp.f10;
+  kp.b7 = vp.b7; kp.b8 = vp.b8; kp.b9 = vp.b9; kp.b10 = vp.b10;
   kp.b6 = vp.b6;
   kp.bw_f0_coef = vp.bw_f0_coef;
   return kp;

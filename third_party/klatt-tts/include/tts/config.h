@@ -49,6 +49,11 @@ struct VoiceParams {
   float f4 = 3500.0f, b4 = 250.0f;
   float f5 = 4500.0f, b5 = 300.0f;
   float f6 = -1.0f, b6 = 500.0f;
+  // 扩展高频共振峰 F7..F10（0 表示关闭该级）
+  float f7 = 6500.0f, b7 = 600.0f;
+  float f8 = 7500.0f, b8 = 700.0f;
+  float f9 = 8500.0f, b9 = 800.0f;
+  float f10 = 10000.0f, b10 = 1000.0f;
   // F0-dependent formant bandwidth widening (per 100 Hz above 100 Hz). 0 = off.
   float bw_f0_coef = 0.10f;
 
