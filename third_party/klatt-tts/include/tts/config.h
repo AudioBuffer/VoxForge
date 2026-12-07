@@ -97,7 +97,7 @@ struct VoiceParams {
   float f0_flutter_hz =
       1.82f;               // slow quasi-random F0 drift amplitude (KLSYN88 FL)
   float jitter = 0.0022f;  // cycle-to-cycle period perturbation, fraction
-  float shimmer = 0.036f;  // cycle-to-cycle amplitude perturbation, fraction
+  float shimmer = 0.012f;  // cycle-to-cycle amplitude perturbation, fraction
   float f0_accent_hz =
       9.28f;  // pitch-accent rise on stressed vowels (hat accent)
   float f0_question_rise_hz =
