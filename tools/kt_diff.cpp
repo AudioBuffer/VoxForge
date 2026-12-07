@@ -32,7 +32,7 @@ struct DiffModel {
         };
         mu = rd((size_t)M);
         Vk = rd((size_t)K * M);
-        W1 = rd((size_t)(K * 2 + 32) * (size_t)H);
+        W1 = rd((size_t)(K * 5 + K + 32) * (size_t)H);
         b1 = rd((size_t)H);
         W2 = rd((size_t)H * K);
         b2 = rd((size_t)K);
@@ -47,14 +47,21 @@ struct DiffModel {
         return true;
     }
 
-    // 预测 ε
-    void predict(const float* zt, const float* cond, int t, float* eps) const {
-        const int IN = K * 2 + 32;
+    // 预测 ε（带前后各 2 帧的时间上下文）
+    void predict(const std::vector<std::vector<float>>& z, size_t idx,
+                 const std::vector<float>& cond, int t, float* eps) const {
+        const int WIN = 2, CTX = 2 * WIN + 1;
+        const int IN = K * CTX + K + 32;
         std::vector<float> xx((size_t)IN), hh((size_t)H);
-        for (int k = 0; k < K; ++k) { xx[(size_t)k] = zt[k]; xx[(size_t)(K + k)] = cond[k]; }
+        for (int d = -WIN; d <= WIN; ++d) {
+            const long src = std::clamp((long)idx + d, 0L, (long)z.size() - 1);
+            for (int k = 0; k < K; ++k)
+                xx[(size_t)((d + WIN) * K + k)] = z[(size_t)src][(size_t)k];
+        }
+        for (int k = 0; k < K; ++k) xx[(size_t)(CTX * K + k)] = cond[(size_t)k];
         for (int e = 0; e < 32; ++e) {
             const float f = std::pow(2.f, (float)e / 4.f);
-            xx[(size_t)(2 * K + e)] = std::sin((float)t / f);
+            xx[(size_t)(CTX * K + K + e)] = std::sin((float)t / f);
         }
         for (int a = 0; a < H; ++a) {
             float s = b1[(size_t)a];
@@ -130,7 +137,7 @@ int main(int argc, char** argv) {
         const float ab = dm.abar[(size_t)ti];
         const float ab_prev = (ti - stride >= 0) ? dm.abar[(size_t)(ti - stride)] : 1.0f;
         for (size_t t = 0; t < Tf; ++t) {
-            dm.predict(z[t].data(), zo[t].data(), ti, eps.data());
+            dm.predict(z, t, zo[t], ti, eps.data());
             for (int k = 0; k < dm.K; ++k) {
                 const float z0 = (z[t][(size_t)k] - std::sqrt(1 - ab) * eps[(size_t)k]) / std::sqrt(ab);
                 z[t][(size_t)k] = std::sqrt(ab_prev) * z0 + std::sqrt(1 - ab_prev) * eps[(size_t)k];

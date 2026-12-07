@@ -146,7 +146,9 @@ int main(int argc, char** argv) {
     }
 
     // 网络：输入 [z_t(K), cond(K), t_emb(32)] -> H -> K
-    const int IN = K * 2 + 32;
+    const int WIN = 2;                    // 前后各 2 帧
+    const int CTX = WIN * 2 + 1;
+    const int IN = K * CTX + K + 32;      // 上下文 + 条件 + 时间嵌入
     std::mt19937 rng(11);
     std::normal_distribution<float> nd(0.f, 0.1f);
     std::vector<float> W1((size_t)IN * H), b1((size_t)H, 0.f);
@@ -176,14 +178,19 @@ int main(int argc, char** argv) {
                 for (int k = 0; k < K; ++k) {
                     const float eps = nz(rng);
                     const float z0 = Zr[(size_t)idx * K + k];
-                    xi[k] = std::sqrt(ab) * z0 + std::sqrt(1 - ab) * eps;
-                    xi[K + k] = Zo[(size_t)idx * K + k];         // 条件
+                    const float zt = std::sqrt(ab) * z0 + std::sqrt(1 - ab) * eps;
+                    // 上下文窗：中心是当前帧，两侧用邻近帧的干净 latent 近似
+                    for (int d = -WIN; d <= WIN; ++d) {
+                        const int src = std::clamp(idx + d, 0, n - 1);
+                        xi[(size_t)((d + WIN) * K + k)] = (d == 0) ? zt : Zr[(size_t)src * K + k];
+                    }
+                    xi[(size_t)(CTX * K + k)] = Zo[(size_t)idx * K + k];
                     y[(size_t)i * K + k] = eps;
                 }
                 // 时间嵌入
                 for (int e = 0; e < 32; ++e) {
                     const float f = std::pow(2.f, (float)e / 4.f);
-                    xi[2 * K + e] = std::sin((float)t / f);
+                    xi[CTX * K + K + e] = std::sin((float)t / f);
                 }
             }
             std::fill(gW1.begin(), gW1.end(), 0.f); std::fill(gb1.begin(), gb1.end(), 0.f);
@@ -236,13 +243,17 @@ int main(int argc, char** argv) {
             std::vector<float> xx((size_t)IN), hh((size_t)H), oo((size_t)K), yy((size_t)K);
             for (int k = 0; k < K; ++k) {
                 const float eps = nz(rng);
-                xx[(size_t)k] = std::sqrt(ab) * Zr[(size_t)i * K + k] + std::sqrt(1 - ab) * eps;
-                xx[(size_t)(K + k)] = Zo[(size_t)i * K + k];
+                const float zt = std::sqrt(ab) * Zr[(size_t)i * K + k] + std::sqrt(1 - ab) * eps;
+                for (int d = -WIN; d <= WIN; ++d) {
+                    const int src = std::clamp(i + d, 0, n - 1);
+                    xx[(size_t)((d + WIN) * K + k)] = (d == 0) ? zt : Zr[(size_t)src * K + k];
+                }
+                xx[(size_t)(CTX * K + k)] = Zo[(size_t)i * K + k];
                 yy[(size_t)k] = eps;
             }
             for (int e = 0; e < 32; ++e) {
                 const float f = std::pow(2.f, (float)e / 4.f);
-                xx[(size_t)(2 * K + e)] = std::sin((float)t / f);
+                xx[(size_t)(CTX * K + K + e)] = std::sin((float)t / f);
             }
             for (int a = 0; a < H; ++a) {
                 float s2 = b1[(size_t)a];

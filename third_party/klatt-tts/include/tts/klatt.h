@@ -89,6 +89,15 @@ struct KlattParams {
   // contribution of the (infinite) formants above F5, flattening the upper
   // spectrum (Klatt 1980 higher-pole correction). 0 disables it.
   float f6 = 5500.0f, b6 = 500.0f;
+  // Extended high formants F7..F10 (brightness / "air"). 0 disables a stage.
+  float f7 = 6500.0f, b7 = 600.0f;
+  float f8 = 7500.0f, b8 = 700.0f;
+  float f9 = 8500.0f, b9 = 800.0f;
+  float f10 = 10000.0f, b10 = 1000.0f;
+  // Subglottal resonance: coupling of the trachea below the glottis (~600 Hz).
+  float subglottal_f = 600.0f;
+  float subglottal_q = 6.0f;
+  float subglottal_gain = 0.25f;   // 0 disables
   // F0-dependent bandwidth widening: at higher pitch the formant bandwidths
   // effectively widen; coefficient scales the widening per 100 Hz above 100 Hz.
   float bw_f0_coef = 0.0f;
@@ -164,7 +173,8 @@ class KlattSynth {
 
   // Cascade vocal-tract resonators (F1..F6). F4..F6 are fixed high formants;
   // F6 is the higher-pole correction.
-  Resonator r1_, r2_, r3_, r4_, r5_, r6_;
+  Resonator r1_, r2_, r3_, r4_, r5_, r6_, r7_, r8_, r9_, r10_;
+  Resonator subglottal_;
   // Nasal branch.
   Resonator nasal_pole_;
   Antiresonator nasal_zero_;

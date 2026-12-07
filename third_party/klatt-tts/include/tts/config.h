@@ -33,7 +33,7 @@ struct VoiceParams {
   // lax/breathy. This is the primary naturalness knob; <=0 falls back to the
   // legacy Rosenberg pulse (glottal_open/close below). The LF model is fully
   // implemented; lf_rd <= 0 selects the Rosenberg pulse shipped by default.
-  float lf_rd = -1.0f;
+  float lf_rd = 0.5f;   // 完整 LF 声门模型（0.3 紧 .. 2.7 松）
   float source_tilt_db =
       0.0f;             // glottal source spectral tilt, dB down at 3 kHz
   float breath = 0.0f;  // open-phase aspiration mixed into voicing, 0..1

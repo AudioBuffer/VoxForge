@@ -218,6 +218,13 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     r4_.SetParams(p_.f4, p_.b4, sample_rate_);
     r5_.SetParams(p_.f5, p_.b5, sample_rate_);
     if (p_.f6 > 0.0f) r6_.SetParams(p_.f6, p_.b6, sample_rate_);
+    if (p_.f7 > 0.0f) r7_.SetParams(p_.f7, p_.b7, sample_rate_);
+    if (p_.f8 > 0.0f) r8_.SetParams(p_.f8, p_.b8, sample_rate_);
+    if (p_.f9 > 0.0f) r9_.SetParams(p_.f9, p_.b9, sample_rate_);
+    if (p_.f10 > 0.0f) r10_.SetParams(p_.f10, p_.b10, sample_rate_);
+    if (p_.subglottal_gain > 0.0f)
+      subglottal_.SetParams(p_.subglottal_f, p_.subglottal_f / std::max(0.5f, p_.subglottal_q),
+                            sample_rate_);
 
     // --- Voiced source: glottal flow derivative ---
     float voiced = 0.0f;
@@ -266,6 +273,9 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     const float asp = NextNoise() * ah * p_.asp_gain;
 
     // --- Cascade input, optionally through the nasal branch ---
+    // 次声门耦合：浊音源先过气管共振，再进声道
+    if (p_.subglottal_gain > 0.0f && voiced != 0.0f)
+      voiced += subglottal_.Step(voiced) * p_.subglottal_gain;
     float casc = voiced + breath + asp;
     if (nasal > 0.0f) {
       nasal_zero_.SetParams(fnz, 100.0f, sample_rate_);
@@ -280,6 +290,10 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     x = r4_.Step(x);
     x = r5_.Step(x);
     if (p_.f6 > 0.0f) x = r6_.Step(x);
+    if (p_.f7 > 0.0f) x = r7_.Step(x);
+    if (p_.f8 > 0.0f) x = r8_.Step(x);
+    if (p_.f9 > 0.0f) x = r9_.Step(x);
+    if (p_.f10 > 0.0f) x = r10_.Step(x);
     const float cascade_out = x;
 
     // --- Frication branch: white noise through a true band-pass ---
