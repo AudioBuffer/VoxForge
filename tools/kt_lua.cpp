@@ -141,7 +141,7 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     auto curve = g.autoPitch
                      ? vx::defaultPitchCurve(notes, totalSec)
                      : vx::renderPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs);
-    for (size_t i = 0; i < nFrames && i < curve.size(); ++i) f0[i] = curve[i];
+    for (size_t i = 0; i < nFrames && i < curve.size(); ++i) f0[i] = curve[i] * vp.f0_scale;
 
     tts::KlattSynth synth(44100.0f, tts::synth_detail::MakeKlattParams(vp));
     std::vector<float> pcm;
