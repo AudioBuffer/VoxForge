@@ -136,6 +136,7 @@ int main(int argc, char** argv) {
         txt(r, "M", C_DIM, FS); txt(r, "S", C_DIM, FS);
     }
 
+
     /* 中央卷帘 */
     lv_obj_t* mid = box(body, 800, 600, 0x191C22, 0, C_LINE);
     lv_obj_set_flex_flow(mid, LV_FLEX_FLOW_COLUMN);
@@ -160,11 +161,25 @@ int main(int argc, char** argv) {
     /* 音符块 */
     const int notes[][4] = {{50, 100, 100, 22}, {150, 75, 100, 22}, {250, 125, 50, 22},
                             {300, 50, 150, 22}, {450, 100, 100, 22}, {550, 75, 200, 22}};
-    for (auto& n : notes) {
-        lv_obj_t* nt = box(grid, n[2], n[3], 0x4E9CF5, 0, 0);
+    const char* noteLy[] = {"一", "闪", "一", "闪", "亮", "晶"};
+    for (int k = 0; k < 6; ++k) {
+        auto& n = notes[k];
+        lv_obj_t* nt = box(grid, n[2], n[3], k == 3 ? 0x6EB4FF : 0x4E9CF5, 0, 0);
         lv_obj_set_pos(nt, n[0], n[1]);
         lv_obj_set_style_radius(nt, 2, 0);
+        lv_obj_t* l = txt(nt, noteLy[k], 0x101319, FS);
+        lv_obj_align(l, LV_ALIGN_LEFT_MID, 4, 0);
     }
+
+    /* 参数曲线（音高线） */
+    static lv_point_precise_t pts[8];
+    const int py[8] = {200, 170, 150, 190, 130, 160, 140, 180};
+    for (int i = 0; i < 8; ++i) { pts[i].x = 20 + i * 105; pts[i].y = py[i]; }
+    lv_obj_t* line = lv_line_create(grid);
+    lv_line_set_points_mutable(line, pts, 8);
+    lv_obj_set_style_line_color(line, lv_color_hex(0xF2C14E), 0);
+    lv_obj_set_style_line_width(line, 2, 0);
+    lv_obj_set_pos(line, 0, 0);
 
     /* 参数曲线区 */
     lv_obj_t* par = box(mid, 800, 278, 0x171A20, 0, C_LINE);
