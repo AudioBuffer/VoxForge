@@ -74,8 +74,8 @@ else()
 endif()
 add_library(vfipc STATIC ${VF_IPC_SRC})
 target_include_directories(vfipc PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-if(UNIX)
-  target_link_libraries(vfipc PUBLIC rt)
+if(UNIX AND NOT APPLE)
+  target_link_libraries(vfipc PUBLIC rt)   # macOS 的 rt 在 libSystem 里
 endif()
 
 if(UNIX)
