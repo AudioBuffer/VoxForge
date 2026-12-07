@@ -50,7 +50,7 @@ struct VoiceParams {
   float f5 = 4500.0f, b5 = 300.0f;
   float f6 = -1.0f, b6 = 500.0f;
   // F0-dependent formant bandwidth widening (per 100 Hz above 100 Hz). 0 = off.
-  float bw_f0_coef = 0.0f;
+  float bw_f0_coef = 0.10f;
 
   // --- Voice identity: vocal-tract length & pitch scaling ---
   // Two independent multipliers that shift the apparent speaker without
