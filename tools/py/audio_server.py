@@ -212,7 +212,13 @@ def git_state():
     for ln in log:
         if not ln: continue
         h, d, m = ln.split("|", 2)
-        rows.append({"hash": h, "date": d, "msg": m})
+        files = git(["-c", "core.quotePath=false", "show", "--name-only", "--pretty=format:", h]).stdout
+        wav = ""
+        for f in files.splitlines():
+            f = f.strip()
+            if f.endswith(".wav"):
+                wav = os.path.basename(f)
+        rows.append({"hash": h, "date": d, "msg": m, "file": wav})
     return {"branch": br, "count": n, "log": rows}
 
 PAGE = """<!doctype html><meta charset=utf-8>
@@ -221,190 +227,66 @@ PAGE = """<!doctype html><meta charset=utf-8>
 <style>
 *{box-sizing:border-box}
 body{background:#12151a;color:#c8d0de;font-family:system-ui;margin:0;padding:14px}
-h1{font-size:15px;margin:0 0 4px;font-weight:600}
-.sub{font-size:11px;color:#6f7a8c;margin-bottom:12px}
+h1{font-size:15px;margin:0 0 10px;font-weight:600}
 button{background:#1d222b;color:#c8d0de;border:1px solid #2c3340;border-radius:0;
-padding:12px;width:100%;font-size:14px;text-align:left;margin-bottom:6px}
+padding:12px;width:100%;font-size:14px}
 button:active{background:#27303c;border-color:#4E9CF5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .card{background:#171b22;border:1px solid #262d38;padding:10px;margin-top:12px}
 .card h2{font-size:12px;color:#7d879a;margin:0 0 8px;font-weight:500}
 audio{width:100%;margin-top:8px}
-.git{font-family:ui-monospace,monospace;font-size:11px;line-height:1.7;
-max-height:320px;overflow:auto;color:#9aa6b8}
-.hash{color:#4E9CF5}.date{color:#5f6a7c}
-.badge{display:inline-block;background:#1f2a3a;color:#7fb0ff;padding:1px 6px;
-font-size:10px;margin-left:6px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;
+border-bottom:1px solid #1e242c;cursor:pointer}
+.row:active{background:#202835}
+.hash{color:#4E9CF5;font-family:ui-monospace,monospace;font-size:11px}
+.msg{font-size:13px;margin-top:2px}
+.date{color:#5f6a7c;font-size:11px}
+.badge{background:#1f2a3a;color:#7fb0ff;padding:1px 6px;font-size:10px;margin-left:6px}
+#sub{font-size:11px;color:#6f7a8c;margin-bottom:8px}
 </style>
-<div style="display:flex;align-items:center;justify-content:space-between">
 <h1>VoxForge 试听</h1>
-<button style="width:auto;padding:8px 14px;margin:0" onclick="openEditor()">编辑器</button>
-</div>
-<div class=sub id=sub>加载中…</div>
-<div class=grid>
-<button onclick="go('male',260,0)">男声 260ms</button>
-<button onclick="go('child',260,0)">童声 260ms</button>
-<button onclick="go('male',180,0)">男声 180ms</button>
-<button onclick="go('child',180,0)">童声 180ms</button>
-<button onclick="go('male',260,1)">男声 + 低音</button>
-<button onclick="go('child',260,1)">童声 + 低音</button>
-<button onclick="go('child',260,2)">童声 + 钢琴左右跳</button>
-<button onclick="go('male',260,2)">男声 + 钢琴左右跳</button>
-<button onclick="go('male',260,3)">长笛环绕 3 圈</button>
-</div>
-<div class=card><h2>最新</h2><div id=latest>—</div>
-<audio id=au controls autoplay></audio></div>
-<div class=card><h2>Git 记录 <span id=gitinfo></span></h2>
-<div class=git id=gitlog></div></div>
-<div id=ed style="display:none;position:fixed;inset:0;background:#0f1216;z-index:9;
-display:none;flex-direction:column">
-<div style="display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap">
-<button style="width:auto;padding:8px 12px" onclick="renderNotes()">合成</button>
-<select id=voice style="background:#1d222b;color:#c8d0de;border:1px solid #2c3340;padding:7px">
-<option value=female>女声</option><option value=male selected>男声</option>
-<option value=child>童声</option></select>
-<input id=ch style="width:52px;background:#161a21;color:#c8d0de;border:1px solid #2c3340;
-padding:7px;text-align:center" maxlength=1 placeholder="字">
-<button style="width:auto;padding:8px 12px" onclick="setTool('pen')">铅笔</button>
-<button style="width:auto;padding:8px 12px" onclick="setTool('erase')">橡皮</button>
-<button style="width:auto;padding:8px 12px" onclick="clearNotes()">清空</button>
-<button style="width:auto;padding:8px 12px;margin-left:auto" onclick="closeEditor()">关闭</button>
-</div>
-<div style="flex:1;overflow:auto;padding:0 8px 8px">
-<canvas id=roll width=1400 height=760 style="display:block;background:#14171c;
-border:1px solid #262d38;touch-action:none"></canvas>
-</div>
-<div id=edmsg style="padding:6px 12px 10px;color:#7d879a;font-size:12px"></div>
-</div>
+<div id=sub>就绪</div>
+<button onclick="synth()">合成新音频</button>
+<div class=card><h2>播放</h2>
+<div id=now style="font-size:12px;color:#8d97a8">—</div>
+<audio id=au controls></audio></div>
+<div class=card><h2>Git 历史 <span id=gitinfo></span></h2>
+<div id=list></div></div>
 <script>
-function openEditor(){
-  document.getElementById('ed').style.display='block';
-  document.getElementById('dsl').focus();
-}
-
-/* ===== 钢琴卷帘 ===== */
-const PITCH_LO = 48, PITCH_HI = 84;      // C3..C6
-const KEY_H = 20, PX_PER_MS = 0.24;      // 4.2px / 16ms
-let notes = [], tool = 'pen', drag = null;
-const cv = () => document.getElementById('roll');
-
-function pitchName(m){
-  const n=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  return n[m%12]+(Math.floor(m/12)-1);
-}
-function draw(){
-  const c = cv(); if(!c) return;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle='#14171c'; ctx.fillRect(0,0,c.width,c.height);
-  const rows = PITCH_HI-PITCH_LO+1;
-  // 行
-  for(let i=0;i<rows;i++){
-    const m = PITCH_HI-i, y=i*KEY_H;
-    ctx.fillStyle = (m%12===0)?'#1d222b':(m%12===5||m%12===7?'#181c23':'#151920');
-    ctx.fillRect(0,y,c.width,KEY_H);
-    ctx.strokeStyle='#20262f'; ctx.beginPath(); ctx.moveTo(0,y+KEY_H); ctx.lineTo(c.width,y+KEY_H); ctx.stroke();
-    if(m%12===0){ ctx.fillStyle='#5f6a7c'; ctx.font='10px monospace'; ctx.fillText(pitchName(m),4,y+14); }
-  }
-  // 拍线
-  for(let ms=0; ms<60000; ms+=250){
-    const x = ms*PX_PER_MS;
-    ctx.strokeStyle = (ms%1000===0)?'#2b3340':'#1e242c';
-    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,c.height); ctx.stroke();
-  }
-  // 音符
-  for(const n of notes){
-    const x=n.start*PX_PER_MS, w=Math.max(10,n.dur*PX_PER_MS);
-    const y=(PITCH_HI-n.midi)*KEY_H+2;
-    ctx.fillStyle='#4E9CF5'; ctx.fillRect(x,y,w,KEY_H-4);
-    if(n.char){ ctx.fillStyle='#0d1017'; ctx.font='12px system-ui'; ctx.fillText(n.char,x+4,y+13); }
-  }
-}
-function pos(e){
-  const r = cv().getBoundingClientRect();
-  const x = e.clientX-r.left, y = e.clientY-r.top;
-  return {x, y, ms:Math.round(x/PX_PER_MS/25)*25, midi:PITCH_HI-Math.floor(y/KEY_H)};
-}
-function addNote(p){
-  const ch = document.getElementById('ch').value || '';
-  notes.push({start:p.ms, dur:250, midi:p.midi, char:ch});
-  notes.sort((a,b)=>a.start-b.start); draw();
-}
-function hit(p){
-  for(let i=notes.length-1;i>=0;i--){
-    const n=notes[i];
-    if(p.midi===n.midi && p.ms>=n.start && p.ms<=n.start+n.dur) return i;
-  }
-  return -1;
-}
-function bindRoll(){
-  const c=cv(); if(!c) return;
-  c.addEventListener('pointerdown', e=>{
-    const p=pos(e); const i=hit(p);
-    if(tool==='erase'){ if(i>=0){notes.splice(i,1);draw();} return; }
-    if(i>=0){ drag={i, off:p.ms-notes[i].start}; }
-    else addNote(p);
-  });
-  c.addEventListener('pointermove', e=>{
-    if(!drag) return;
-    const p=pos(e); const n=notes[drag.i];
-    n.start=Math.max(0,p.ms-drag.off);
-    n.midi=Math.max(PITCH_LO,Math.min(PITCH_HI,p.midi));
-    draw();
-  });
-  c.addEventListener('pointerup', ()=>{ drag=null; });
-  c.addEventListener('contextmenu', e=>{
-    e.preventDefault(); const p=pos(e); const i=hit(p);
-    if(i>=0){notes.splice(i,1);draw();}
-  });
-}
-function setTool(t){ tool=t; document.getElementById('edmsg').textContent='工具：'+(t==='pen'?'铅笔':'橡皮'); }
-function clearNotes(){ notes=[]; draw(); }
-function openEditor(){
-  document.getElementById('ed').style.display='flex';
-  if(!cv().dataset.init){ bindRoll(); cv().dataset.init='1'; }
-  draw();
-}
-function closeEditor(){ document.getElementById('ed').style.display='none'; }
-function renderNotes(){
-  if(!notes.length){ document.getElementById('edmsg').textContent='先画音符'; return; }
-  const voice=document.getElementById('voice').value;
-  document.getElementById('edmsg').textContent='合成中…';
-  fetch('/render_notes',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({notes:notes,voice:voice})})
-    .then(r=>r.json()).then(j=>{
-      if(j.error){document.getElementById('edmsg').textContent='失败: '+j.error;return;}
-      document.getElementById('edmsg').textContent='已生成 '+j.name;
-      const au=document.getElementById('au');
-      au.src='/audio/'+encodeURIComponent(j.name); au.play(); load();
-    }).catch(e=>document.getElementById('edmsg').textContent='失败 '+e);
-}
-</script>
-<script>
+let cur='';
 function load(){
   fetch('/state').then(r=>r.json()).then(s=>{
     document.getElementById('gitinfo').innerHTML =
-      '<span class=badge>'+s.branch+'</span><span class=badge>'+s.count+' commits</span>';
-    document.getElementById('gitlog').innerHTML = s.log.map(r=>
-      '<div><span class=hash>'+r.hash+'</span> <span class=date>'+r.date+'</span> '+r.msg+'</div>').join('');
-    if(s.latest){
-      document.getElementById('latest').textContent = s.latest;
-      const au=document.getElementById('au');
-      if(au.dataset.name !== s.latest){ au.src='/audio/'+encodeURIComponent(s.latest); au.dataset.name=s.latest; }
-    }
-    document.getElementById('sub').textContent='就绪 · 点击按钮合成';
+      '<span class=badge>'+s.branch+'</span><span class=badge>'+s.count+'</span>';
+    const box=document.getElementById('list');
+    box.innerHTML = s.log.filter(r=>r.file).map(r=>
+      '<div class=row data-f="'+r.file+'">'+
+      '<div><div class=hash>'+r.hash+'</div><div class=msg>'+r.msg+'</div></div>'+
+      '<div class=date>'+r.date+'</div></div>').join('');
+    box.querySelectorAll('.row').forEach(el=>{
+      el.addEventListener('click', ()=>play(el.dataset.f));
+    });
+    document.getElementById('sub').textContent='就绪 · '+s.count+' 条存档';
   });
 }
-function go(v,d,inst){
+function play(f){
+  if(!f) return;
+  const au=document.getElementById('au');
+  au.src='/audio/'+encodeURIComponent(f); au.play();
+  document.getElementById('now').textContent=f;
+}
+function synth(){
   document.getElementById('sub').textContent='合成中…';
-  fetch('/synth?voice='+v+'&dur='+d+'&inst='+inst).then(r=>r.text()).then(n=>{
+  fetch('/synth?voice=child&dur=260&inst=2').then(r=>r.text()).then(n=>{
+    document.getElementById('sub').textContent='已生成 '+n;
+    document.getElementById('now').textContent=n;
     const au=document.getElementById('au');
     au.src='/audio/'+encodeURIComponent(n); au.play();
-    document.getElementById('sub').textContent='已生成 '+n;
     load();
-  }).catch(e=>document.getElementById('sub').textContent='失败 '+e);
+  });
 }
 load();
 </script>"""
+
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
