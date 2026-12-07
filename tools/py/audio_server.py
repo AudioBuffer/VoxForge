@@ -80,6 +80,54 @@ def render(voice, dur_ms):
     y, sr = sf.read(wav, dtype="float32")
     return (y.mean(1) if y.ndim > 1 else y), sr
 
+_PYDICT = None
+INITIALS = ["zh","ch","sh","b","p","m","f","d","t","n","l","g","k","h",
+            "j","q","x","r","z","c","s"]
+
+def pydict():
+    global _PYDICT
+    if _PYDICT is None:
+        _PYDICT = {}
+        try:
+            with open("/root/workspace/VoxSynth/data/g2p_char.txt", encoding="utf-8") as f:
+                for line in f:
+                    parts = line.rstrip("\n").split("\t")
+                    if len(parts) < 2: continue
+                    _PYDICT.setdefault(parts[0], parts[1].split(",")[0].split(":")[0])
+        except OSError:
+            pass
+    return _PYDICT
+
+def split_syl(py):
+    for ini in INITIALS:
+        if py.startswith(ini) and len(py) > len(ini):
+            return ini, py[len(ini):]
+    return "", py
+
+def notes_to_dsl(notes):
+    """notes: [{start,dur,midi,char}] -> DSL 文本"""
+    d = pydict()
+    notes = sorted(notes, key=lambda n: n["start"])
+    lines = ["{", "[synthesizer_start]", "[歌词,歌词音素切分,发音时长,发音位置,特殊参数]"]
+    for n in notes:
+        ch = (n.get("char") or "").strip()
+        py = d.get(ch) if ch else None
+        if not py:
+            py = "a"
+        ini, fin = split_syl(py)
+        ph = f"{ini}/{fin}" if ini else fin
+        dur = max(60, int(n["dur"]))
+        pos = max(0, int(n["start"]))
+        lines.append(f"[{py},{ph},{dur},{pos},NaN]")
+    lines += ["[synthesizer_end]", "}", "{", "[F0_start]"]
+    for n in notes:
+        hz = 440.0 * (2 ** ((int(n["midi"]) - 69) / 12))
+        pos = max(0, int(n["start"]))
+        dur = max(60, int(n["dur"]))
+        lines.append(f'["{pos},{pos/1000:.2f}","{dur},{dur/1000:.2f}","{hz:.1f},{hz/1000:.3f}",NaN]')
+    lines += ["[F0_end]", "}"]
+    return "\n".join(lines)
+
 MELODY = ["C5","C5","G5","G5","A5","A5","G5","F5","F5","E5","E5","D5","D5","C5"]
 
 FLUTE = ["C5","C5","G5","G5","A5","A5","G5","F5","F5","E5","E5","D5","D5","C5"]
@@ -208,47 +256,126 @@ font-size:10px;margin-left:6px}
 <audio id=au controls autoplay></audio></div>
 <div class=card><h2>Git 记录 <span id=gitinfo></span></h2>
 <div class=git id=gitlog></div></div>
-<div id=ed style="display:none;position:fixed;inset:0;background:#0f1216;padding:12px;
-overflow:auto;z-index:9">
-<div style="display:flex;gap:8px;margin-bottom:8px">
-<button style="width:auto;padding:8px 14px" onclick="renderDsl()">合成</button>
-<select id=voice style="background:#1d222b;color:#c8d0de;border:1px solid #2c3340;padding:8px">
+<div id=ed style="display:none;position:fixed;inset:0;background:#0f1216;z-index:9;
+display:none;flex-direction:column">
+<div style="display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap">
+<button style="width:auto;padding:8px 12px" onclick="renderNotes()">合成</button>
+<select id=voice style="background:#1d222b;color:#c8d0de;border:1px solid #2c3340;padding:7px">
 <option value=female>女声</option><option value=male selected>男声</option>
 <option value=child>童声</option></select>
-<button style="width:auto;padding:8px 14px" onclick="insertSkeleton()">框架</button>
-<button style="width:auto;padding:8px 14px" onclick="closeEditor()">关闭</button>
+<input id=ch style="width:52px;background:#161a21;color:#c8d0de;border:1px solid #2c3340;
+padding:7px;text-align:center" maxlength=1 placeholder="字">
+<button style="width:auto;padding:8px 12px" onclick="setTool('pen')">铅笔</button>
+<button style="width:auto;padding:8px 12px" onclick="setTool('erase')">橡皮</button>
+<button style="width:auto;padding:8px 12px" onclick="clearNotes()">清空</button>
+<button style="width:auto;padding:8px 12px;margin-left:auto" onclick="closeEditor()">关闭</button>
 </div>
-<textarea id=dsl spellcheck=false placeholder="{&#10;[synthesizer_start]&#10;[歌词,歌词音素切分,发音时长,发音位置,特殊参数]&#10;...&#10;}" style="width:100%;height:62vh;background:#161a21;color:#c8d0de;
-border:1px solid #2c3340;font-family:ui-monospace,monospace;font-size:13px;padding:10px;
-line-height:1.6;tab-size:2"></textarea>
-<div id=edmsg style="color:#7d879a;font-size:12px;margin-top:8px"></div>
+<div style="flex:1;overflow:auto;padding:0 8px 8px">
+<canvas id=roll width=1400 height=760 style="display:block;background:#14171c;
+border:1px solid #262d38;touch-action:none"></canvas>
+</div>
+<div id=edmsg style="padding:6px 12px 10px;color:#7d879a;font-size:12px"></div>
 </div>
 <script>
 function openEditor(){
   document.getElementById('ed').style.display='block';
   document.getElementById('dsl').focus();
 }
-const NL = String.fromCharCode(10);
-const SKELETON = ["{","[synthesizer_start]","[歌词,歌词音素切分,发音时长,发音位置,特殊参数]","[,,,NaN]","[synthesizer_end]","}","{","[F0_start]","[,,,NaN]","[F0_end]","}"].join(NL);
-function insertSkeleton(){
-  const t=document.getElementById('dsl');
-  t.value = SKELETON;
-  t.focus();
-  document.getElementById('edmsg').textContent='已插入空框架，请逐行填写';
+
+/* ===== 钢琴卷帘 ===== */
+const PITCH_LO = 48, PITCH_HI = 84;      // C3..C6
+const KEY_H = 20, PX_PER_MS = 0.24;      // 4.2px / 16ms
+let notes = [], tool = 'pen', drag = null;
+const cv = () => document.getElementById('roll');
+
+function pitchName(m){
+  const n=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  return n[m%12]+(Math.floor(m/12)-1);
+}
+function draw(){
+  const c = cv(); if(!c) return;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle='#14171c'; ctx.fillRect(0,0,c.width,c.height);
+  const rows = PITCH_HI-PITCH_LO+1;
+  // 行
+  for(let i=0;i<rows;i++){
+    const m = PITCH_HI-i, y=i*KEY_H;
+    ctx.fillStyle = (m%12===0)?'#1d222b':(m%12===5||m%12===7?'#181c23':'#151920');
+    ctx.fillRect(0,y,c.width,KEY_H);
+    ctx.strokeStyle='#20262f'; ctx.beginPath(); ctx.moveTo(0,y+KEY_H); ctx.lineTo(c.width,y+KEY_H); ctx.stroke();
+    if(m%12===0){ ctx.fillStyle='#5f6a7c'; ctx.font='10px monospace'; ctx.fillText(pitchName(m),4,y+14); }
+  }
+  // 拍线
+  for(let ms=0; ms<60000; ms+=250){
+    const x = ms*PX_PER_MS;
+    ctx.strokeStyle = (ms%1000===0)?'#2b3340':'#1e242c';
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,c.height); ctx.stroke();
+  }
+  // 音符
+  for(const n of notes){
+    const x=n.start*PX_PER_MS, w=Math.max(10,n.dur*PX_PER_MS);
+    const y=(PITCH_HI-n.midi)*KEY_H+2;
+    ctx.fillStyle='#4E9CF5'; ctx.fillRect(x,y,w,KEY_H-4);
+    if(n.char){ ctx.fillStyle='#0d1017'; ctx.font='12px system-ui'; ctx.fillText(n.char,x+4,y+13); }
+  }
+}
+function pos(e){
+  const r = cv().getBoundingClientRect();
+  const x = e.clientX-r.left, y = e.clientY-r.top;
+  return {x, y, ms:Math.round(x/PX_PER_MS/25)*25, midi:PITCH_HI-Math.floor(y/KEY_H)};
+}
+function addNote(p){
+  const ch = document.getElementById('ch').value || '';
+  notes.push({start:p.ms, dur:250, midi:p.midi, char:ch});
+  notes.sort((a,b)=>a.start-b.start); draw();
+}
+function hit(p){
+  for(let i=notes.length-1;i>=0;i--){
+    const n=notes[i];
+    if(p.midi===n.midi && p.ms>=n.start && p.ms<=n.start+n.dur) return i;
+  }
+  return -1;
+}
+function bindRoll(){
+  const c=cv(); if(!c) return;
+  c.addEventListener('pointerdown', e=>{
+    const p=pos(e); const i=hit(p);
+    if(tool==='erase'){ if(i>=0){notes.splice(i,1);draw();} return; }
+    if(i>=0){ drag={i, off:p.ms-notes[i].start}; }
+    else addNote(p);
+  });
+  c.addEventListener('pointermove', e=>{
+    if(!drag) return;
+    const p=pos(e); const n=notes[drag.i];
+    n.start=Math.max(0,p.ms-drag.off);
+    n.midi=Math.max(PITCH_LO,Math.min(PITCH_HI,p.midi));
+    draw();
+  });
+  c.addEventListener('pointerup', ()=>{ drag=null; });
+  c.addEventListener('contextmenu', e=>{
+    e.preventDefault(); const p=pos(e); const i=hit(p);
+    if(i>=0){notes.splice(i,1);draw();}
+  });
+}
+function setTool(t){ tool=t; document.getElementById('edmsg').textContent='工具：'+(t==='pen'?'铅笔':'橡皮'); }
+function clearNotes(){ notes=[]; draw(); }
+function openEditor(){
+  document.getElementById('ed').style.display='flex';
+  if(!cv().dataset.init){ bindRoll(); cv().dataset.init='1'; }
+  draw();
 }
 function closeEditor(){ document.getElementById('ed').style.display='none'; }
-function renderDsl(){
-  const dsl=document.getElementById('dsl').value;
+function renderNotes(){
+  if(!notes.length){ document.getElementById('edmsg').textContent='先画音符'; return; }
   const voice=document.getElementById('voice').value;
   document.getElementById('edmsg').textContent='合成中…';
-  fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({dsl:dsl,voice:voice})})
+  fetch('/render_notes',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({notes:notes,voice:voice})})
     .then(r=>r.json()).then(j=>{
       if(j.error){document.getElementById('edmsg').textContent='失败: '+j.error;return;}
       document.getElementById('edmsg').textContent='已生成 '+j.name;
       const au=document.getElementById('au');
-      au.src='/audio/'+encodeURIComponent(j.name); au.play();
-      load();
+      au.src='/audio/'+encodeURIComponent(j.name); au.play(); load();
     }).catch(e=>document.getElementById('edmsg').textContent='失败 '+e);
 }
 </script>
@@ -290,6 +417,36 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/render_notes":
+            n = int(self.headers.get("Content-Length", "0"))
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+            except Exception:
+                return self._send(400, b"bad json")
+            notes = body.get("notes", [])
+            voice = body.get("voice", "male")
+            if not notes:
+                return self._send(200, json.dumps({"error": "没有音符"}).encode(),
+                                  "application/json")
+            dsl = notes_to_dsl(notes)
+            dslp, wavp = "/tmp/voxserve_notes.dsl", "/tmp/voxserve_notes.wav"
+            open(dslp, "w", encoding="utf-8").write(dsl)
+            r = subprocess.run([KT_DSL, dslp, wavp, voice],
+                               capture_output=True, text=True)
+            if r.returncode != 0 or not os.path.exists(wavp):
+                return self._send(200, json.dumps(
+                    {"error": (r.stderr or "渲染失败").strip()[:300],
+                     "dsl": dsl}).encode(), "application/json")
+            y, sr = sf.read(wavp, dtype="float32")
+            mono = y.mean(1) if y.ndim > 1 else y
+            st = spatialize(mono, 0.0, -0.2, 0.2)
+            st *= 0.9 / max(1e-6, float(np.abs(st).max()))
+            bio = io.BytesIO()
+            sf.write(bio, st, sr, format="WAV")
+            chars = "".join((x.get("char") or "") for x in notes)[:8] or "旋律"
+            name = archive(bio.getvalue(), f"卷帘_{chars}_{voice}")
+            return self._send(200, json.dumps({"name": name}).encode(),
+                              "application/json")
         if self.path != "/render":
             return self._send(404, b"?")
         n = int(self.headers.get("Content-Length", "0"))
