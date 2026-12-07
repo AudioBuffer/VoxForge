@@ -1,5 +1,6 @@
 // kt_ui - SV Studio 风格界面原型
 #include "lvgl.h"
+#include "pitch_curve.h"
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -171,15 +172,49 @@ int main(int argc, char** argv) {
         lv_obj_align(l, LV_ALIGN_LEFT_MID, 4, 0);
     }
 
-    /* 参数曲线（音高线） */
-    static lv_point_precise_t pts[8];
-    const int py[8] = {200, 170, 150, 190, 130, 160, 140, 180};
-    for (int i = 0; i < 8; ++i) { pts[i].x = 20 + i * 105; pts[i].y = py[i]; }
+    /* 音高线：与后端 autoPitchCurve 同步 */
+    static lv_point_precise_t pts[82];
+    {
+        // 由音符块反推音符（时间/音高），与后端同源
+        const int noteStart[6] = {50, 150, 250, 300, 450, 550};
+        const int noteLen[6]   = {100, 100, 50, 150, 100, 200};
+        const float hz[6]      = {392.0f, 392.0f, 440.0f, 349.2f, 392.0f, 329.6f};
+        std::vector<vx::PitchNote> notes;
+        for (int i = 0; i < 6; ++i) {
+            vx::PitchNote n;
+            n.startSec = noteStart[i] / 200.0;      // 200px = 1s
+            n.durSec = noteLen[i] / 200.0;
+            n.hz = hz[i];
+            notes.push_back(n);
+        }
+        const double total = 800.0 / 200.0;
+        std::vector<float> curve = vx::autoPitchCurve(notes, total, 10.0);
+        const int N = (int)curve.size();
+        const int NPT = 82;
+        const int step = std::max(1, N / NPT);
+        int used = 0;
+        for (int i = 0; i < N && used < NPT; i += step, ++used) {
+            const float f = curve[(size_t)i];
+            // 频率 -> 纵向位置（对数映射，C4~261.6 附近为中线）
+            const float semis = 12.0f * std::log2(f / 261.63f);
+            pts[used].x = total * 200.0f * (float)i / (float)(N - 1) + 10.0f;
+            pts[used].y = 150.0f - semis * 12.0f;
+        }
+        lv_obj_t* line = lv_line_create(grid);
+        lv_line_set_points_mutable(line, pts, (uint32_t)used);
+        lv_obj_set_style_line_color(line, lv_color_hex(0xF2C14E), 0);
+        lv_obj_set_style_line_width(line, 2, 0);
+        lv_obj_set_pos(line, 0, 0);
+    }
+    if (0) {
+    static lv_point_precise_t dummy[8];
+    for (int i = 0; i < 8; ++i) { dummy[i].x = 0; dummy[i].y = 0; }
     lv_obj_t* line = lv_line_create(grid);
     lv_line_set_points_mutable(line, pts, 8);
     lv_obj_set_style_line_color(line, lv_color_hex(0xF2C14E), 0);
     lv_obj_set_style_line_width(line, 2, 0);
-    lv_obj_set_pos(line, 0, 0);
+    (void)dummy;
+    }
 
     /* 参数曲线区 */
     lv_obj_t* par = box(mid, 800, 278, 0x171A20, 0, C_LINE);
