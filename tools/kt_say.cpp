@@ -3,6 +3,7 @@
 // 用法: kt_say <out.wav> <zh|ja> <neutral|male|female|child> <文本>
 //   例: kt_say out.wav zh female "你好世界"
 //       kt_say out.wav ja male   "こんにちは"
+#include "compat.h"
 #include "japanese.h"
 #include "phoneme_names.h"
 #include "pinyin_ipa.h"

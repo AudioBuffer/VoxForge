@@ -2,6 +2,7 @@
 //
 // 输出一条 WAV，依次：
 //   中文女声 / 中文男声 / 日语女声 / 日语男声 / 童声
+#include "compat.h"
 #include "japanese.h"
 #include "phoneme_names.h"
 #include "pinyin_ipa.h"

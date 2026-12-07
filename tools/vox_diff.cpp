@@ -3,6 +3,7 @@
 //   模型: ε 预测器，条件 = 我们的梅尔 latent
 //   输出: VXDM 模型
 // 用法: vox_diff train <dataset.bin> <out.bin> [K=64] [H=256] [epochs=60]
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

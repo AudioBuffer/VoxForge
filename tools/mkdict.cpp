@@ -1,5 +1,6 @@
 // mkdict - 把 tonedata.json 转成紧凑字典（C++ 手写扫描，不依赖 JSON 库）
 // 输出格式：每行 "<汉字>\t<拼音>\t<声调>"
+#include "compat.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>

@@ -5,6 +5,7 @@
 //   2. FillParamTracks 生成帧参数
 //   3. 按声调改写每个韵母段的 F0 曲线
 //   4. 逐帧喂给 KlattSynth
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

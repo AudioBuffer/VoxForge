@@ -1,6 +1,7 @@
 // kt_lint - DSL 校验（TUI）：逐行显示告警，并打印带注释的工程文件
 //
 // 用法: kt_lint <in.dsl> [-o annotated.dsl]
+#include "compat.h"
 #include "dsl_lint.h"
 #include "i18n.h"
 #include <cstdio>

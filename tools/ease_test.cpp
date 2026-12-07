@@ -1,4 +1,5 @@
 // ease_test - 对比不同转音曲线的贝塞尔形状（输出数值表 + wav）
+#include "compat.h"
 #include "pitch_curve.h"
 #include "easing.h"
 #include "wav.h"

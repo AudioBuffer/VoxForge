@@ -1,4 +1,5 @@
 // bench - 渲染 60 分钟不重复音频，测纯共振峰合成的速度（不含声码器）
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

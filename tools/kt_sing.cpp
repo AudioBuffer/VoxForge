@@ -3,6 +3,7 @@
 // 用法: kt_sing <out.wav> <out.mel> <voice> <旋律|midi:路径> [歌词]
 //   旋律: "音高:时长:拼音" 用分号分隔，如 "60:0.6:yi;62:0.6:shan"
 //   也支持 IN/EX 呼吸事件
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "japanese.h"

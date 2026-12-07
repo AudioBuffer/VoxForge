@@ -1,5 +1,6 @@
 // stretch_test - 把慢速合成压到目标速度
 //   用法: stretch_test <in.wav> <out.wav> <rate>   (rate<1 加快)
+#include "compat.h"
 #include "timestretch.h"
 #include "wav.h"
 #include <cmath>

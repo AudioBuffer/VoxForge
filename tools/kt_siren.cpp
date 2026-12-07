@@ -1,5 +1,6 @@
 // kt_siren - 单音节 + 自定义音高曲线（↗↘ 摇摆测试）
 //   用法: kt_siren <out.wav> [音节] [时长秒] [深度音分] [频率Hz]
+#include "compat.h"
 #include "pinyin_ipa.h"
 #include "voice.h"
 #include "g2p.h"

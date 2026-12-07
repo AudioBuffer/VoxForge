@@ -1,5 +1,6 @@
 // kt_zh - 中文：G2P -> 拼音 -> IPA -> klatt-tts 官方管线
 //   用法: kt_zh <out.wav> <文本>
+#include "compat.h"
 #include "pinyin_dict.h"
 #include "pinyin_ipa.h"
 #include "phoneme_names.h"

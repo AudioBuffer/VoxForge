@@ -1,5 +1,6 @@
 // rt_test - 往返测试：波形 -> 梅尔 -> 声码器 -> 波形
 //   用法: rt_test <in.wav> <out.wav> [mels]
+#include "compat.h"
 #include "vocoder.h"
 #include "wav.h"
 #include <cmath>

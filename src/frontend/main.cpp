@@ -48,9 +48,10 @@ int main(int argc, char** argv) {
             {3, 3, 3},      // 5 轻声
         };
         const int t = std::max(1, std::min(5, tone));
-        return std::array<float, 3>{ base * kT[t-1][0] / 5.0f,
-                                     base * kT[t-1][1] / 5.0f,
-                                     base * kT[t-1][2] / 5.0f };
+        return std::array<float, 3>{
+            (float)(base * kT[t-1][0] / 5.0),
+            (float)(base * kT[t-1][1] / 5.0),
+            (float)(base * kT[t-1][2] / 5.0)};
     };
 
     std::string blocks = "{\n[synthesizer_start]\n[歌词,歌词音素切分,发音时长,发音位置,特殊参数]\n";

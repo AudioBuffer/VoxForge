@@ -1,5 +1,6 @@
 // kt_bend - 真实音节的转音测试（短区间，非长滑音）
 //   用法: kt_bend <out.wav> [音节] [起始Hz] [目标Hz] [转音ms] [类人度]
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

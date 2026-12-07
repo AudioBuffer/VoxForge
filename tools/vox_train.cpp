@@ -7,6 +7,7 @@
 //   4. 导出引擎可加载的 VXRS 模型
 //
 // 用法: vox_train <dataset.bin> <out.bin> [latent=64] [hidden=128] [epochs=40]
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

@@ -1,5 +1,6 @@
 // kt_whisper - 气声说话（全曲无浊音）+ 大量吸气/呼气
 //   用法: kt_whisper <out.wav> "<ipa 用 | 分隔短语>"
+#include "compat.h"
 #include "g2p.h"
 #include "breath.h"
 #include "voice.h"

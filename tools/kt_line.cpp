@@ -1,5 +1,6 @@
 // kt_line - 直接喂 IPA 串合成一句话（1ms 帧，导出 f0 给声码器）
 //   用法: kt_line <out.wav> "<ipa>" [基频Hz]
+#include "compat.h"
 #include "g2p.h"
 #include "voice.h"
 #include "tts/config.h"

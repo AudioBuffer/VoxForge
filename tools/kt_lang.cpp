@@ -1,6 +1,7 @@
 // kt_lang - 语言包检查 / 完整性校验
 //   用法: kt_lang <pack.vsfg>... [--strict]
 //   缺失词条会被列出；--strict 下缺失即返回非零
+#include "compat.h"
 #include "i18n.h"
 #include <cstdio>
 #include <cstring>

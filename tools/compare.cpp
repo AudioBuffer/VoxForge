@@ -8,6 +8,7 @@
 //   2. 25ms 帧 / 10ms 帧移，Hamming 窗，512 点 FFT
 //   3. 26 个梅尔滤波器取对数能量
 //   4. 逐帧余弦相似度 + DTW 对齐（代价 = 1 - 余弦）
+#include "compat.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>

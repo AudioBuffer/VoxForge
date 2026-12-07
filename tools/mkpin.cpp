@@ -2,6 +2,7 @@
 //   字符表：U+XXXX: 读音1,读音2...   # 字
 //   词组表：词语: 拼音 拼音 ...
 // 输出：data/g2p_char.txt 与 data/g2p_phrase.txt（制表符分隔，去掉声调符号只留数字）
+#include "compat.h"
 #include <cstdio>
 #include <cstdint>
 #include <cstring>

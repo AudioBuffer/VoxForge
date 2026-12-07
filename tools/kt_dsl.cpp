@@ -4,6 +4,7 @@
 //   [synthesizer_start] 歌词行：歌词,音素,时长ms,位置ms,特殊参数
 //   [F0_start]          控制点：位置,时长,频率,特殊参数
 //   特殊参数：TS(颤音力度) FP(共振峰) FI(强度) GI(滑音) VI(震动) BZCG(贝塞尔)
+#include "compat.h"
 #include "ir.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

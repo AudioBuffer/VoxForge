@@ -1,6 +1,7 @@
 // kt_f0 - 按外部 F0 曲线渲染一个持续元音（残差数据生成用）
 //   用法: kt_f0 <out.wav> <f0.bin> [音节] [帧移ms]
 //   f0.bin: float32 逐帧基频，0 表示清音帧
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

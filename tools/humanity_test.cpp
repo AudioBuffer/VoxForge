@@ -1,4 +1,5 @@
 // humanity_test - 类人度滑块 A/B：0 / 0.5 / 1
+#include "compat.h"
 #include "wav.h"
 #include "pitch_curve.h"
 #include <cmath>

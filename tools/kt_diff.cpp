@@ -1,5 +1,6 @@
 // kt_diff - 潜空间扩散采样 + 声码器
 //   用法: kt_diff <in.wav> <diff.bin> <nsf.onnx> <out.wav> [步数=25]
+#include "compat.h"
 #include "mel128.h"
 #include "ort_session.h"
 #include "wav.h"

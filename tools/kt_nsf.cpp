@@ -1,5 +1,6 @@
 // kt_nsf - 声码器推理：波形 -> 梅尔+f0 -> NSF-HiFiGAN -> 波形
 //   用法: kt_nsf <in.wav> <out.wav> <model.onnx>
+#include "compat.h"
 #include "mel128.h"
 #include "ort_session.h"
 #include "wav.h"

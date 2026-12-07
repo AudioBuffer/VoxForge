@@ -1,4 +1,5 @@
 // kt_demo - 用 vendored 的 MIT Klatt TTS 合成一句话，输出 wav
+#include "compat.h"
 #include "tts/tts.h"
 #include "wav.h"
 #include <chrono>

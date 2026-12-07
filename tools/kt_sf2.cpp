@@ -1,6 +1,7 @@
 // kt_sf2 - 用 TinySoundFont 渲染 GM 音色
 //   用法: kt_sf2 <out.wav> <font.sf2> [program] [音高...]
 #define TSF_IMPLEMENTATION
+#include "compat.h"
 #include "tsf.h"
 #include "wav.h"
 #include <cstdio>

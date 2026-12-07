@@ -1,4 +1,5 @@
 // voxsynth - 命令行：内置示例乐谱，输出 wav
+#include "compat.h"
 #include "dsp.h"
 #include "wav.h"
 #include <chrono>

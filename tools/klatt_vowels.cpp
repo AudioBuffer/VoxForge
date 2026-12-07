@@ -1,4 +1,5 @@
 // 用 vendored MIT Klatt 核心渲染六个元音（不依赖其 G2P/分段层）
+#include "compat.h"
 #include "klatt.h"
 #include "wav.h"
 #include <chrono>

@@ -1,4 +1,5 @@
 // 最小验证：直接喂一个稳态元音帧给 KlattSynth，看输出是否像人声
+#include "compat.h"
 #include "klatt.h"
 #include "wav.h"
 #include <cmath>

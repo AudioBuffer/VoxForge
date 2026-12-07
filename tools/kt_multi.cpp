@@ -2,6 +2,7 @@
 //
 // 用法: kt_multi <out.wav> <song.mid> <歌词文件|-> [女声male,female,child]
 //   歌词文件：每行一句，按音符顺序分配到各轨
+#include "compat.h"
 #include "japanese.h"
 #include "midi.h"
 #include "pinyin_ipa.h"

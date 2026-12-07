@@ -1,5 +1,6 @@
 // kt_gui - GUI 布局检查 / 离屏渲染验证
 //   用法: kt_gui --layout <ui.json> [--check] [--ppm out.ppm]
+#include "compat.h"
 #include "gui_layout.h"
 #include <cstdio>
 #include <cstring>

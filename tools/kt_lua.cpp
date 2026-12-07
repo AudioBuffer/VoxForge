@@ -7,6 +7,7 @@
 //   synth.set{ tilt=8, open=0.40, human=1.0, air=0 }
 //   synth.phrase{ text="ni:220 hao:247", dur=450, glide=50 }
 //   synth.save("out.wav")
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

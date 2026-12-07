@@ -1,5 +1,6 @@
 // kt_full - 用 vendored klatt-tts 的完整管线（含官方段生成器）
 //   用法: kt_full <out.wav> [text|ipa:...]
+#include "compat.h"
 #include "tts/tts.h"
 #include "wav.h"
 #include <chrono>

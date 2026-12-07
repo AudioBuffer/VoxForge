@@ -1,5 +1,6 @@
 // kt_phrase - 两三个音节的连唱 + 转音，辅音到元音平滑
 //   用法: kt_phrase <out.wav> "ni hao" [起始Hz] [目标Hz] [转音ms] [类人度]
+#include "compat.h"
 #include "g2p.h"
 #include "pinyin_ipa.h"
 #include "voice.h"

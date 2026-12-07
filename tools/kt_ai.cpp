@@ -1,6 +1,7 @@
 // kt_ai - 残差修正 + 声码器：DSP 波形 -> 梅尔 -> 残差修正 -> 波形
 //
 // 用法: kt_ai <in.wav> <residual.bin> <nsf.onnx> <out.wav>
+#include "compat.h"
 #include "mel128.h"
 #include "ort_session.h"
 #include "wav.h"
