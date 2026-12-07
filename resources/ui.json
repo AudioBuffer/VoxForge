@@ -1,17 +1,1056 @@
 {
-  "version": 1,
-  "size": [1080, 2301],
-  "widgets": [
-    {"id": "topbar", "type": "panel", "rect": [0, 0, 1080, 96], "color": [0.10, 0.11, 0.13]},
-    {"id": "btn_play", "type": "button", "rect": [24, 16, 128, 64], "color": [0.16, 0.45, 0.85], "text": "btn_play", "action": "play"},
-    {"id": "btn_stop", "type": "button", "rect": [168, 16, 128, 64], "color": [0.30, 0.31, 0.35], "text": "btn_stop", "action": "stop"},
-    {"id": "btn_save", "type": "button", "rect": [312, 16, 128, 64], "color": [0.20, 0.55, 0.35], "text": "btn_save", "action": "save"},
-    {"id": "panel_track", "type": "panel", "rect": [0, 96, 360, 1800], "color": [0.12, 0.13, 0.16]},
-    {"id": "panel_edit", "type": "panel", "rect": [360, 96, 720, 1800], "color": [0.14, 0.15, 0.18]},
-    {"id": "lbl_track_list", "type": "label", "rect": [16, 112, 300, 40], "text": "lbl_track_list"},
-    {"id": "lbl_piano_roll", "type": "label", "rect": [376, 112, 400, 40], "text": "lbl_piano_roll"},
-    {"id": "piano_roll", "type": "canvas", "rect": [376, 160, 688, 900], "color": [0.09, 0.10, 0.12]},
-    {"id": "waveform", "type": "canvas", "rect": [376, 1080, 688, 300], "color": [0.08, 0.09, 0.11]},
-    {"id": "statusbar", "type": "panel", "rect": [0, 2200, 1080, 101], "color": [0.10, 0.11, 0.13]}
-  ]
+ "version": 1,
+ "size": [
+  1080,
+  2301
+ ],
+ "widgets": [
+  {
+   "id": "topbar",
+   "type": "panel",
+   "rect": [
+    0,
+    0,
+    1080,
+    96
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "topbar_line",
+   "type": "panel",
+   "rect": [
+    0,
+    95,
+    1080,
+    2
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "logo",
+   "type": "panel",
+   "rect": [
+    24,
+    24,
+    48,
+    48
+   ],
+   "color": [
+    0.13,
+    0.83,
+    0.93,
+    1
+   ]
+  },
+  {
+   "id": "brand",
+   "type": "label",
+   "rect": [
+    88,
+    32,
+    320,
+    36
+   ],
+   "text": "app_name"
+  },
+  {
+   "id": "menu_file",
+   "type": "label",
+   "rect": [
+    430,
+    34,
+    96,
+    32
+   ],
+   "text": "menu_file"
+  },
+  {
+   "id": "menu_edit",
+   "type": "label",
+   "rect": [
+    538,
+    34,
+    96,
+    32
+   ],
+   "text": "menu_edit"
+  },
+  {
+   "id": "menu_view",
+   "type": "label",
+   "rect": [
+    646,
+    34,
+    96,
+    32
+   ],
+   "text": "menu_view"
+  },
+  {
+   "id": "menu_track",
+   "type": "label",
+   "rect": [
+    754,
+    34,
+    96,
+    32
+   ],
+   "text": "menu_track"
+  },
+  {
+   "id": "menu_synth",
+   "type": "label",
+   "rect": [
+    862,
+    34,
+    96,
+    32
+   ],
+   "text": "menu_synth"
+  },
+  {
+   "id": "btn_play",
+   "type": "button",
+   "rect": [
+    880,
+    26,
+    56,
+    44
+   ],
+   "color": [
+    0.13,
+    0.83,
+    0.93,
+    1
+   ],
+   "text": "btn_play",
+   "action": "play"
+  },
+  {
+   "id": "btn_stop",
+   "type": "button",
+   "rect": [
+    946,
+    26,
+    56,
+    44
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_stop",
+   "action": "stop"
+  },
+  {
+   "id": "btn_record",
+   "type": "button",
+   "rect": [
+    1012,
+    26,
+    44,
+    44
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_record",
+   "action": "record"
+  },
+  {
+   "id": "left_panel",
+   "type": "panel",
+   "rect": [
+    0,
+    98,
+    420,
+    2000
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "left_line",
+   "type": "panel",
+   "rect": [
+    419,
+    98,
+    2,
+    2000
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "sec_tracks",
+   "type": "label",
+   "rect": [
+    16,
+    116,
+    240,
+    32
+   ],
+   "text": "lbl_track_list"
+  },
+  {
+   "id": "track_0",
+   "type": "panel",
+   "rect": [
+    12,
+    160,
+    396,
+    80
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ]
+  },
+  {
+   "id": "track_0_wave",
+   "type": "canvas",
+   "rect": [
+    24,
+    176,
+    88,
+    48
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "track_0_name",
+   "type": "label",
+   "rect": [
+    124,
+    172,
+    200,
+    28
+   ]
+  },
+  {
+   "id": "track_0_sub",
+   "type": "label",
+   "rect": [
+    124,
+    204,
+    200,
+    24
+   ]
+  },
+  {
+   "id": "track_1",
+   "type": "panel",
+   "rect": [
+    12,
+    252,
+    396,
+    80
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "track_1_wave",
+   "type": "canvas",
+   "rect": [
+    24,
+    268,
+    88,
+    48
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "track_1_name",
+   "type": "label",
+   "rect": [
+    124,
+    264,
+    200,
+    28
+   ]
+  },
+  {
+   "id": "track_1_sub",
+   "type": "label",
+   "rect": [
+    124,
+    296,
+    200,
+    24
+   ]
+  },
+  {
+   "id": "track_2",
+   "type": "panel",
+   "rect": [
+    12,
+    344,
+    396,
+    80
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "track_2_wave",
+   "type": "canvas",
+   "rect": [
+    24,
+    360,
+    88,
+    48
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "track_2_name",
+   "type": "label",
+   "rect": [
+    124,
+    356,
+    200,
+    28
+   ]
+  },
+  {
+   "id": "track_2_sub",
+   "type": "label",
+   "rect": [
+    124,
+    388,
+    200,
+    24
+   ]
+  },
+  {
+   "id": "sec_voice",
+   "type": "label",
+   "rect": [
+    16,
+    470,
+    240,
+    32
+   ],
+   "text": "lbl_voice"
+  },
+  {
+   "id": "vb_0",
+   "type": "panel",
+   "rect": [
+    12,
+    514,
+    396,
+    84
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ]
+  },
+  {
+   "id": "vb_0_ava",
+   "type": "panel",
+   "rect": [
+    24,
+    532,
+    48,
+    48
+   ],
+   "color": [
+    0.13,
+    0.83,
+    0.93,
+    1
+   ]
+  },
+  {
+   "id": "vb_0_name",
+   "type": "label",
+   "rect": [
+    88,
+    530,
+    240,
+    28
+   ],
+   "text": "voice_a"
+  },
+  {
+   "id": "vb_1",
+   "type": "panel",
+   "rect": [
+    12,
+    610,
+    396,
+    84
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ]
+  },
+  {
+   "id": "vb_1_ava",
+   "type": "panel",
+   "rect": [
+    24,
+    628,
+    48,
+    48
+   ],
+   "color": [
+    0.49,
+    0.36,
+    1.0,
+    1
+   ]
+  },
+  {
+   "id": "vb_1_name",
+   "type": "label",
+   "rect": [
+    88,
+    626,
+    240,
+    28
+   ],
+   "text": "voice_b"
+  },
+  {
+   "id": "sec_params",
+   "type": "label",
+   "rect": [
+    16,
+    730,
+    240,
+    32
+   ],
+   "text": "lbl_timbre"
+  },
+  {
+   "id": "p_0_lbl",
+   "type": "label",
+   "rect": [
+    16,
+    774,
+    120,
+    32
+   ],
+   "text": "lbl_volume"
+  },
+  {
+   "id": "p_0_slider",
+   "type": "slider",
+   "rect": [
+    140,
+    780,
+    260,
+    20
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "p_1_lbl",
+   "type": "label",
+   "rect": [
+    16,
+    846,
+    120,
+    32
+   ],
+   "text": "lbl_pan"
+  },
+  {
+   "id": "p_1_slider",
+   "type": "slider",
+   "rect": [
+    140,
+    852,
+    260,
+    20
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "p_2_lbl",
+   "type": "label",
+   "rect": [
+    16,
+    918,
+    120,
+    32
+   ],
+   "text": "lbl_tempo"
+  },
+  {
+   "id": "p_2_slider",
+   "type": "slider",
+   "rect": [
+    140,
+    924,
+    260,
+    20
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "center_panel",
+   "type": "panel",
+   "rect": [
+    422,
+    98,
+    658,
+    2000
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "toolbar",
+   "type": "panel",
+   "rect": [
+    422,
+    98,
+    658,
+    56
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "toolbar_line",
+   "type": "panel",
+   "rect": [
+    422,
+    153,
+    658,
+    2
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "tb_undo",
+   "type": "button",
+   "rect": [
+    436,
+    110,
+    44,
+    32
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_undo"
+  },
+  {
+   "id": "tb_redo",
+   "type": "button",
+   "rect": [
+    488,
+    110,
+    44,
+    32
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_redo"
+  },
+  {
+   "id": "tb_delete",
+   "type": "button",
+   "rect": [
+    540,
+    110,
+    44,
+    32
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_delete"
+  },
+  {
+   "id": "tb_add",
+   "type": "button",
+   "rect": [
+    592,
+    110,
+    44,
+    32
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ],
+   "text": "btn_add"
+  },
+  {
+   "id": "zoom_lbl",
+   "type": "label",
+   "rect": [
+    920,
+    116,
+    140,
+    24
+   ]
+  },
+  {
+   "id": "lyric_strip",
+   "type": "panel",
+   "rect": [
+    422,
+    156,
+    658,
+    52
+   ],
+   "color": [
+    0.1,
+    0.13,
+    0.19,
+    1
+   ]
+  },
+  {
+   "id": "lyric_0",
+   "type": "button",
+   "rect": [
+    436,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_1",
+   "type": "button",
+   "rect": [
+    502,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_2",
+   "type": "button",
+   "rect": [
+    568,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_3",
+   "type": "button",
+   "rect": [
+    634,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_4",
+   "type": "button",
+   "rect": [
+    700,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_5",
+   "type": "button",
+   "rect": [
+    766,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "lyric_6",
+   "type": "button",
+   "rect": [
+    832,
+    166,
+    60,
+    32
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ],
+   "text": "btn_x"
+  },
+  {
+   "id": "roll_panel",
+   "type": "canvas",
+   "rect": [
+    422,
+    212,
+    658,
+    900
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "roll_label",
+   "type": "label",
+   "rect": [
+    436,
+    224,
+    300,
+    28
+   ],
+   "text": "lbl_piano_roll"
+  },
+  {
+   "id": "roll_grid_0",
+   "type": "panel",
+   "rect": [
+    436,
+    268,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "roll_grid_1",
+   "type": "panel",
+   "rect": [
+    436,
+    408,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "roll_grid_2",
+   "type": "panel",
+   "rect": [
+    436,
+    548,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "roll_grid_3",
+   "type": "panel",
+   "rect": [
+    436,
+    688,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "roll_grid_4",
+   "type": "panel",
+   "rect": [
+    436,
+    828,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "roll_grid_5",
+   "type": "panel",
+   "rect": [
+    436,
+    968,
+    630,
+    1
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "wave_panel",
+   "type": "canvas",
+   "rect": [
+    422,
+    1124,
+    658,
+    220
+   ],
+   "color": [
+    0.05,
+    0.06,
+    0.09,
+    1
+   ]
+  },
+  {
+   "id": "wave_label",
+   "type": "label",
+   "rect": [
+    436,
+    1136,
+    300,
+    28
+   ],
+   "text": "lbl_lyrics"
+  },
+  {
+   "id": "param_panel",
+   "type": "panel",
+   "rect": [
+    422,
+    1356,
+    658,
+    180
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "param_lbl",
+   "type": "label",
+   "rect": [
+    436,
+    1368,
+    300,
+    28
+   ],
+   "text": "lbl_formant"
+  },
+  {
+   "id": "statusbar",
+   "type": "panel",
+   "rect": [
+    0,
+    2160,
+    1080,
+    141
+   ],
+   "color": [
+    0.08,
+    0.1,
+    0.14,
+    1
+   ]
+  },
+  {
+   "id": "statusbar_line",
+   "type": "panel",
+   "rect": [
+    0,
+    2159,
+    1080,
+    2
+   ],
+   "color": [
+    0.16,
+    0.19,
+    0.29,
+    1
+   ]
+  },
+  {
+   "id": "status_text",
+   "type": "label",
+   "rect": [
+    24,
+    2192,
+    420,
+    32
+   ],
+   "text": "stt_ready"
+  },
+  {
+   "id": "status_pos",
+   "type": "label",
+   "rect": [
+    880,
+    2192,
+    180,
+    32
+   ]
+  }
+ ]
 }
