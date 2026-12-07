@@ -49,6 +49,8 @@ struct State {
     std::string voice = "female";
     double tilt = 8.0;
     double open = 0.40;
+    bool tiltSet = false;    // 只有 synth.set 显式给了才覆盖声线预设
+    bool openSet = false;
     double humanity = 1.0;
     double air = 0.0;
     bool autoPitch = false;
@@ -93,8 +95,8 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
 
     tts::VoiceParams vp = tts::DefaultVoiceParams();
     vx::applyVoice(vx::voiceByName(g.voice), vp);
-    vp.source_tilt_db = (float)g.tilt;
-    vp.glottal_open = (float)g.open;
+    if (g.tiltSet) vp.source_tilt_db = (float)g.tilt;
+    if (g.openSet) vp.glottal_open = (float)g.open;
     vp.formant_smooth_ms = 32.0f;
     vp.av_smooth_ms = 12.0f;
     vp.af_release_ms = 14.0f;
@@ -168,8 +170,12 @@ int l_set(lua_State* L) {
         if (lua_isnumber(L, -1)) dst = lua_tonumber(L, -1);
         lua_pop(L, 1);
     };
-    num("tilt", g.tilt);
-    num("open", g.open);
+    lua_getfield(L, 1, "tilt");
+    if (lua_isnumber(L, -1)) { g.tilt = lua_tonumber(L, -1); g.tiltSet = true; }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "open");
+    if (lua_isnumber(L, -1)) { g.open = lua_tonumber(L, -1); g.openSet = true; }
+    lua_pop(L, 1);
     num("human", g.humanity);
     num("air", g.air);
     lua_getfield(L, 1, "auto");
