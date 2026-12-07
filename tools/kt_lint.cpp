@@ -23,6 +23,17 @@ std::string readFile(const char* p) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    // --lang-pack <file.vsfg>
+    for (int i = 1; i + 1 < argc; ++i) {
+        if (std::strcmp(argv[i], "--lang-pack") == 0) {
+            vx::LangPack pk;
+            if (!vx::loadVsfg(argv[i + 1], pk)) {
+                std::fprintf(stderr, "语言包读取失败: %s\n", argv[i + 1]);
+            } else {
+                vx::activeLangPack() = pk;
+            }
+        }
+    }
     if (argc < 2) {
         std::fprintf(stderr, "用法: kt_lint <in.dsl> [-o out.dsl]\n");
         return 2;

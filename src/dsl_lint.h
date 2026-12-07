@@ -15,6 +15,7 @@
 #include <string>
 #include <cstdlib>
 #include <cstring>
+#include "vsfg.h"
 #include <vector>
 
 namespace vx {
@@ -28,6 +29,15 @@ inline bool langIsZh() {
     return true;
 }
 inline std::string loc(const char* zh, const char* en) { return langIsZh() ? zh : en; }
+
+// 全局语言包（kt_lint --lang-pack 加载后生效），空则用内置词条
+inline vx::LangPack& activeLangPack() { static vx::LangPack p; return p; }
+inline std::string locKey(const char* key, const char* zh, const char* en) {
+    auto& pk = activeLangPack();
+    auto it = pk.strings.find(key);
+    if (it != pk.strings.end()) return it->second;
+    return langIsZh() ? zh : en;
+}
 
 // 双单位（毫秒,秒）校对：不一致时以毫秒为准回写，并返回原文
 inline int reconcileDualUnits(std::string& line, std::string& original) {
@@ -219,7 +229,7 @@ inline DslLintResult lintDsl(const std::string& src) {
             const int n = reconcileDualUnits(line, orig);
             if (n > 0) {
                 warns.push_back({lineNo, -1, "单位",
-                                 loc("该行秒与毫秒不对应 已修改 原值为","seconds/ms mismatch, fixed to ms, original=") + orig});
+                                 locKey("msg_unit_mismatch", "该行秒与毫秒不对应 已修改 原值为", "seconds/ms mismatch, fixed to ms, original=") + orig});
             }
         }
 
