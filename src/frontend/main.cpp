@@ -2,6 +2,7 @@
 //
 // 职责：打包 IR → 拉起后端进程 → 从共享内存环形缓冲取 PCM → 落盘/播放
 // 与后端之间只有 stdin（IR）与共享内存（PCM），没有 DSO 依赖。
+#include "compat.h"
 #include "ipc.h"
 #include "ir.h"
 #include "zhtext.h"
@@ -113,7 +114,7 @@ int main(int argc, char** argv) {
     void* base = nullptr;
     for (int i = 0; i < 2000 && !base; ++i) {
         if (chan->attach(shmName, bytes)) base = chan->data();
-        else usleep(5000);
+        else vx_sleep_us(5000);
     }
     if (!base) { std::fprintf(stderr, "共享区连接失败\n"); return 1; }
     auto* hdr = static_cast<vx::RingHeader*>(base);

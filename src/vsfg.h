@@ -14,7 +14,15 @@
 #include <map>
 #include <string>
 #include <vector>
-#include <zlib.h>
+#if defined(__has_include)
+#  if __has_include(<zlib.h>)
+#    include <zlib.h>
+#    define VX_HAVE_ZLIB 1
+#  endif
+#endif
+#ifndef VX_HAVE_ZLIB
+#define VX_HAVE_ZLIB 0
+#endif
 
 namespace vx {
 
@@ -53,6 +61,10 @@ inline bool extract(const unsigned char* data, size_t n, std::string& out) {
         out.assign((const char*)data + off, std::min<size_t>(csize, n - off));
         return true;
     }
+#if !VX_HAVE_ZLIB
+    if (method == 8) return false;   // 无 zlib 时只支持 store
+    return false;
+#else
     if (method != 8) return false;
     out.assign(usize, '\0');
     z_stream zs{};
@@ -64,6 +76,7 @@ inline bool extract(const unsigned char* data, size_t n, std::string& out) {
     const int rc = inflate(&zs, Z_FINISH);
     inflateEnd(&zs);
     return rc == Z_STREAM_END || rc == Z_OK;
+#endif
 }
 
 inline void parseKv(const std::string& text, std::map<std::string, std::string>& out) {

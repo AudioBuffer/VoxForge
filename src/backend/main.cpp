@@ -1,13 +1,17 @@
 // voxsynth-backend —— AGPLv3 核心进程
 // stdin 读工程 IR（Project 格式）→ 解析 → Klatt 渲染 → 共享内存环形缓冲输出 PCM
+#if !defined(_WIN32)
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
+#include "compat.h"
 #include "ipc.h"
 #include "ir.h"
 #include "ring.h"
 #include "klatt.h"
 #include "phonemes.h"
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <unistd.h>
 #include <cstdio>
 #include <map>
 #include <cstdlib>
@@ -253,7 +257,7 @@ int main(int argc, char** argv) {
     while (off < pcm.size()) {
         const size_t k = w.write(pcm.data() + off, pcm.size() - off);
         off += k;
-        if (k == 0) usleep(1000);
+        if (k == 0) vx_sleep_us(1000);
     }
     w.close();
     return 0;

@@ -25,7 +25,11 @@ using ssize_t = SSIZE_T;
 #endif
 
 #if defined(_WIN32)
+#include <windows.h>
 #define VX_EXPORT __declspec(dllexport)
+inline void vx_sleep_us(int us) { Sleep((DWORD)(us / 1000 + 1)); }
 #else
+#include <unistd.h>
 #define VX_EXPORT __attribute__((visibility("default")))
+inline void vx_sleep_us(int us) { usleep(us); }
 #endif
