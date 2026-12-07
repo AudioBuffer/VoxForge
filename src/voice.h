@@ -27,7 +27,7 @@ struct VoicePreset {
 };
 
 inline const VoicePreset& voiceByName(const std::string& n) {
-    static const VoicePreset kMale{"male", 0.50f, 0.96f, 0.02f, 2.0f, 110.0f, 1.00f, 1.00f, 1.00f};
+    static const VoicePreset kMale{"male", 0.58f, 1.06f, 0.04f, 0.5f, 110.0f, 1.10f, 1.00f, 1.00f};
     static const VoicePreset kFemale{"female", 1.62f, 1.20f, 0.12f, 6.0f, 210.0f, 1.30f, 1.06f, 1.08f};
     static const VoicePreset kChild{"child", 1.00f, 1.24f, 0.10f, 7.0f, 240.0f, 1.28f, 1.00f, 1.04f};
     static const VoicePreset kNeutral{"neutral", 1.0f, 1.0f, 0.02f, 6.0f, 118.0f, 1.00f, 1.00f, 1.00f};
