@@ -141,6 +141,25 @@ int main(int argc, char** argv) {
     }
     std::printf("\n");
 
+    // 时间平滑：抑制逐帧独立输出造成的抖动
+    {
+        std::vector<std::vector<float>> sm = z;
+        const int W = 2;
+        for (size_t t = 0; t < Tf; ++t) {
+            for (int k = 0; k < dm.K; ++k) {
+                double acc = 0.0; int cnt = 0;
+                for (int d = -W; d <= W; ++d) {
+                    const long tt = (long)t + d;
+                    if (tt < 0 || tt >= (long)Tf) continue;
+                    acc += z[(size_t)tt][(size_t)k];
+                    ++cnt;
+                }
+                sm[t][(size_t)k] = (float)(acc / std::max(1, cnt));
+            }
+        }
+        z.swap(sm);
+    }
+
     // 反投影回梅尔
     std::vector<float> melFlat((size_t)Tf * vx::Mel128::kMels, 0.f);
     for (size_t t = 0; t < Tf; ++t)

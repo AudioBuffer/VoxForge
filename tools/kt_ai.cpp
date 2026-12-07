@@ -108,9 +108,25 @@ int main(int argc, char** argv) {
     auto frames = mel.compute(x);
     const size_t T = frames.size();
 
-    // 逐帧残差修正
+    // 逐帧残差修正（先算，再做时间平滑）
     for (size_t t = 0; t < T; ++t) rm.apply(frames[t]);
-    std::printf("修正 %zu 帧\n", T);
+    {
+        const int W = 2;
+        auto sm = frames;
+        for (size_t t = 0; t < T; ++t)
+            for (int j = 0; j < (int)frames[0].size(); ++j) {
+                double acc = 0.0; int cnt = 0;
+                for (int d = -W; d <= W; ++d) {
+                    const long tt = (long)t + d;
+                    if (tt < 0 || tt >= (long)T) continue;
+                    acc += frames[(size_t)tt][(size_t)j];
+                    ++cnt;
+                }
+                sm[t][(size_t)j] = (float)(acc / std::max(1, cnt));
+            }
+        frames.swap(sm);
+    }
+    std::printf("修正 %zu 帧（已平滑）\n", T);
 
     std::vector<float> melFlat((size_t)T * vx::Mel128::kMels);
     for (size_t t = 0; t < T; ++t)
