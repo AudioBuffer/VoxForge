@@ -25,6 +25,12 @@ using ssize_t = SSIZE_T;
 #endif
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX 1
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN 1
+#endif
 #include <windows.h>
 #define VX_EXPORT __declspec(dllexport)
 inline void vx_sleep_us(int us) { Sleep((DWORD)(us / 1000 + 1)); }

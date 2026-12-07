@@ -32,6 +32,7 @@ target_include_directories(vfcore PUBLIC
 )
 
 # ---------- 依赖查找 ----------
+find_package(ZLIB)
 find_package(LuaJIT QUIET)
 if(NOT LuaJIT_FOUND)
   find_path(LUAJIT_INCLUDE_DIR lua.hpp HINTS /usr/include/luajit-2.1 $ENV{PREFIX}/include/luajit-2.1)
@@ -50,6 +51,9 @@ foreach(tool ${VF_TOOLS})
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tools/${tool}.cpp)
     add_executable(${tool} tools/${tool}.cpp)
     target_link_libraries(${tool} PRIVATE vfcore)
+    if(ZLIB_FOUND)
+      target_link_libraries(${tool} PRIVATE ZLIB::ZLIB)
+    endif()
   endif()
 endforeach()
 
@@ -77,6 +81,9 @@ endif()
 if(UNIX)
   add_executable(voxforge-backend src/backend/main.cpp)
   target_link_libraries(voxforge-backend PRIVATE vfcore vfipc)
+  if(ZLIB_FOUND)
+    target_link_libraries(voxforge-backend PRIVATE ZLIB::ZLIB)
+  endif()
 
   add_executable(voxforge-frontend src/frontend/main.cpp)
   target_link_libraries(voxforge-frontend PRIVATE vfcore vfipc)
