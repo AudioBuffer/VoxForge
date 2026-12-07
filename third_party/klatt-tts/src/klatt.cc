@@ -212,12 +212,13 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     // Recompute resonator coefficients each sample. On an M33 with an FPU
     // this is cheap relative to the rest of the synth; on the desktop it's
     // free. Keeping it per-sample avoids stair-stepping artifacts.
-    r1_.SetParams(f1, b1 * bw_scale, sample_rate_);
-    r2_.SetParams(f2, b2 * bw_scale, sample_rate_);
-    r3_.SetParams(f3, b3 * bw_scale, sample_rate_);
-    r4_.SetParams(p_.f4, p_.b4, sample_rate_);
-    r5_.SetParams(p_.f5, p_.b5, sample_rate_);
-    if (p_.f6 > 0.0f) r6_.SetParams(p_.f6, p_.b6, sample_rate_);
+    const float bwv = bw_scale * p_.bw_voice_scale;
+    r1_.SetParams(f1, b1 * bwv, sample_rate_);
+    r2_.SetParams(f2, b2 * bwv, sample_rate_);
+    r3_.SetParams(f3, b3 * bwv, sample_rate_);
+    r4_.SetParams(p_.f4, p_.b4 * p_.bw_voice_scale, sample_rate_);
+    r5_.SetParams(p_.f5, p_.b5 * p_.bw_voice_scale, sample_rate_);
+    if (p_.f6 > 0.0f) r6_.SetParams(p_.f6, p_.b6 * p_.bw_voice_scale, sample_rate_);
     if (p_.f7 > 0.0f) r7_.SetParams(p_.f7, p_.b7, sample_rate_);
     if (p_.f8 > 0.0f) r8_.SetParams(p_.f8, p_.b8, sample_rate_);
     if (p_.f9 > 0.0f) r9_.SetParams(p_.f9, p_.b9, sample_rate_);

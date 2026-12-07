@@ -101,6 +101,7 @@ struct KlattParams {
   // F0-dependent bandwidth widening: at higher pitch the formant bandwidths
   // effectively widen; coefficient scales the widening per 100 Hz above 100 Hz.
   float bw_f0_coef = 0.0f;
+  float bw_voice_scale = 1.0f;   // 声线级带宽缩放
 };
 
 // A general biquad, used as a band-pass for the frication source. Unlike the
