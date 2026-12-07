@@ -188,7 +188,7 @@ int main(int argc, char** argv) {
             notes.push_back(n);
         }
         const double total = 800.0 / 200.0;
-        std::vector<float> curve = vx::autoPitchCurve(notes, total, 10.0);
+        std::vector<float> curve = vx::defaultPitchCurve(notes, total);   // 与后端同一个入口
         const int N = (int)curve.size();
         const int NPT = 82;
         const int step = std::max(1, N / NPT);

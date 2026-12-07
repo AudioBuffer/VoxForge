@@ -134,4 +134,11 @@ inline std::vector<float> autoPitchCurve(const std::vector<PitchNote>& notes,
     return renderPitchCurve(tuned, totalSec, frameMs);
 }
 
+// 默认音高线：引擎与界面共用，帧长与参数不对外暴露
+inline std::vector<float> defaultPitchCurve(const std::vector<PitchNote>& notes,
+                                            double totalSec) {
+    constexpr double kDefaultFrameMs = 5.0;
+    return autoPitchCurve(notes, totalSec, kDefaultFrameMs);
+}
+
 }  // namespace vx

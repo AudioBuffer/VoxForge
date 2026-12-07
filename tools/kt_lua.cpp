@@ -139,7 +139,7 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
         notes.push_back(p);
     }
     auto curve = g.autoPitch
-                     ? vx::autoPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs)
+                     ? vx::defaultPitchCurve(notes, totalSec)
                      : vx::renderPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs);
     for (size_t i = 0; i < nFrames && i < curve.size(); ++i) f0[i] = curve[i];
 
