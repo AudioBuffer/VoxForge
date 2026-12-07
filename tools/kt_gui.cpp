@@ -2,6 +2,7 @@
 //   用法: kt_gui --layout <ui.json> [--check] [--ppm out.ppm]
 #include "compat.h"
 #include "gui_layout.h"
+#include "gui_gl.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -28,6 +29,26 @@ int main(int argc, char** argv) {
                     w.id.c_str(), w.type.c_str(), w.x, w.y, w.w, w.h,
                     w.text.empty() ? "" : w.text.c_str());
     if (checkOnly || ppmPath.empty()) return 0;
+
+    // 优先走 OpenGL；不可用则退软件栅格化
+    {
+        vx::GlRenderer gl;
+        const int gw = (int)g.width / 4, gh = (int)g.height / 4;
+        if (gl.init(gw, gh) && gl.draw(g)) {
+            std::vector<unsigned char> rgb;
+            if (gl.readback(rgb)) {
+                FILE* gf = std::fopen(ppmPath.c_str(), "wb");
+                if (gf) {
+                    std::fprintf(gf, "P6\n%d %d\n255\n", gw, gh);
+                    std::fwrite(rgb.data(), 1, rgb.size(), gf);
+                    std::fclose(gf);
+                    std::printf("GL 渲染 -> %s (%dx%d)\n", ppmPath.c_str(), gw, gh);
+                    return 0;
+                }
+            }
+        }
+        std::printf("GL 不可用，回退软件栅格化\n");
+    }
 
     // 离屏栅格化（不依赖 GL，用于布局验证）
     const int W = (int)g.width / 4, H = (int)g.height / 4;
