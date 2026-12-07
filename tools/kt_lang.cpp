@@ -65,17 +65,17 @@ int main(int argc, char** argv) {
     // --export <id> <out.vsfg>：把内置表导出成完整语言包
     if (files.size() == 3 && files[0] == "--export") {
         const std::string id = files[1];
-        vx::LangTable t = vx::builtinFor(id);
+        const vx::LangPack t = vx::builtinFor(id);
         FILE* f = std::fopen(files[2].c_str(), "wb");
         if (!f) { std::fprintf(stderr, "写文件失败\n"); return 1; }
         ZipW z; z.f = f;
         z.add("manifest.ini", "id=" + id + "\nname=" + id + "\nversion=1\n");
         std::string txt;
-        for (const auto& kv : t.kv) txt += kv.first + "=" + kv.second + "\n";
+        for (const auto& kv : t.strings) txt += kv.first + "=" + kv.second + "\n";
         z.add("lang/" + id + ".txt", txt);
         z.finish();
         std::fclose(f);
-        std::printf("导出 %s（%zu 条）\n", files[2].c_str(), t.kv.size());
+        std::printf("导出 %s（%zu 条）\n", files[2].c_str(), t.strings.size());
         return 0;
     }
     if (files.empty()) { std::fprintf(stderr, "用法: kt_lang <pack.vsfg>... [--strict] [--export id out]\n"); return 2; }
