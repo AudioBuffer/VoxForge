@@ -33,17 +33,17 @@ int main(int argc, char** argv) {
     // 优先走 OpenGL；不可用则退软件栅格化
     {
         vx::GlRenderer gl;
-        const int gw = (int)g.width / 4, gh = (int)g.height / 4;
+        const int gw = (int)g.width, gh = (int)g.height;   // 原尺寸渲染
         if (gl.init(gw, gh) && gl.draw(g)) {
             // 画文字
             vx::TextRenderer tr;
-            if (tr.init(nullptr, 14)) {
+            if (tr.init(nullptr, 24)) {
                 for (const auto& wd : g.widgets) {
                     if (wd.text.empty()) continue;
                     std::vector<unsigned char> bmp; int bw = 0, bh = 0;
                     if (!tr.rasterize(wd.text, bmp, bw, bh)) continue;
                     gl.drawBitmap(bmp, bw, bh,
-                                  (int)(wd.x / 4) + 4, (int)(wd.y / 4) + 2,
+                                  (int)wd.x + 6, (int)wd.y + 8,
                                   0.85f, 0.89f, 0.96f);
                 }
             }
