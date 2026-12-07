@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace tts {
 
@@ -180,6 +181,16 @@ float KlattSynth::NextNoise() {
 
 void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
                              int samples_per_frame, float* out) {
+  static bool dbg = false;
+  if (!dbg) { std::fprintf(stderr, "[dbg] hf_boost_db=%.2f bw_voice=%.2f tilt=%.2f\n", p_.hf_boost_db, p_.bw_voice_scale, p_.tilt_db); dbg = true; }
+  // 高频搁架系数（每帧刷新，随 p_ 生效）
+  {
+    constexpr float kCut = 3000.0f;
+    hf_a_ = 1.0f - std::exp(-2.0f * 3.14159265f * kCut / sample_rate_);
+    hf_gain_ = p_.hf_boost_db > 0.01f
+                   ? std::pow(10.0f, p_.hf_boost_db / 20.0f) - 1.0f
+                   : 0.0f;
+  }
   if (samples_per_frame <= 0 || out == nullptr) return;
   const float inv = 1.0f / static_cast<float>(samples_per_frame);
 
@@ -295,7 +306,13 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     if (p_.f8 > 0.0f) x = r8_.Step(x);
     if (p_.f9 > 0.0f) x = r9_.Step(x);
     if (p_.f10 > 0.0f) x = r10_.Step(x);
-    const float cascade_out = x;
+    float cascade_out = x;
+    if (p_.hf_boost_db > 0.01f) {
+      // 一阶差分强调高频（比低通残差更直接）
+      const float d = cascade_out - hf_prev_;
+      hf_prev_ = cascade_out;
+      cascade_out += d * hf_gain_;
+    }
 
     // --- Frication branch: white noise through a true band-pass ---
     float fric_out = 0.0f;

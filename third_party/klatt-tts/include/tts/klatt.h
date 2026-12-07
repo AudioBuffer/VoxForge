@@ -101,7 +101,8 @@ struct KlattParams {
   // F0-dependent bandwidth widening: at higher pitch the formant bandwidths
   // effectively widen; coefficient scales the widening per 100 Hz above 100 Hz.
   float bw_f0_coef = 0.0f;
-  float bw_voice_scale = 1.0f;   // 声线级带宽缩放
+  float bw_voice_scale = 1.0f;
+  float hf_boost_db = 0.0f;      // >3kHz 搁架提升   // 声线级带宽缩放
 };
 
 // A general biquad, used as a band-pass for the frication source. Unlike the
@@ -176,6 +177,7 @@ class KlattSynth {
   // F6 is the higher-pole correction.
   Resonator r1_, r2_, r3_, r4_, r5_, r6_, r7_, r8_, r9_, r10_;
   Resonator subglottal_;
+  float hf_prev_ = 0.0f, hf_a_ = 0.0f, hf_gain_ = 0.0f;
   // Nasal branch.
   Resonator nasal_pole_;
   Antiresonator nasal_zero_;

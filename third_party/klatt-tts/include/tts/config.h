@@ -66,7 +66,8 @@ struct VoiceParams {
   // single 0..1 control, but they are independently tunable (e.g. raise pitch
   // without changing timbre). A female-presenting voice is roughly
   // formant_scale ~1.18, f0_scale ~1.9.
-  float bw_scale = 1.0f;   // 共振峰带宽整体缩放（女声/童声带宽更宽）
+  float bw_scale = 1.0f;
+  float hf_boost_db = 0.0f;   // 高频搁架提升（dB）   // 共振峰带宽整体缩放（女声/童声带宽更宽）
   float formant_scale =
       1.0f;               // multiplies all formant/nasal/frication frequencies
   float f0_scale = 1.0f;  // multiplies the whole F0 contour
