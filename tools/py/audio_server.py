@@ -7,7 +7,7 @@
 
 用法: audio_server.py [端口]
 """
-import io, json, os, re, subprocess, sys, time, urllib.parse
+import io, json, re, os, re, subprocess, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -203,6 +203,40 @@ def archive(data, desc):
     LATEST["desc"] = desc
     return name
 
+def repo_view():
+    """所有分支 + 最近提交 + 文件数/体积"""
+    brs = git(["branch", "--format=%(refname:short)"]).stdout.split()
+    out = []
+    for b in brs:
+        ref = f"refs/heads/{b}"
+        log = git(["log", "--pretty=%h|%ad|%s", "--date=format:%m-%d %H:%M",
+                   "-n", "8", ref, "--"]).stdout.strip().splitlines()
+        commits = []
+        for ln in log:
+            if not ln: continue
+            h, d, m = ln.split("|", 2)
+            commits.append({"hash": h, "date": d, "msg": m})
+        cnt = git(["rev-list", "--count", f"refs/heads/{b}"]).stdout.strip() or "0"
+        tree = git(["ls-tree", "-r", "-l", "-z", f"refs/heads/{b}"]).stdout
+        files = [x for x in tree.split("\x00") if x.strip()]
+        size = 0
+        for ln in files:
+            parts = ln.split("\t", 1)[0].split()
+            if len(parts) >= 4:
+                try: size += int(parts[3])
+                except ValueError: pass
+        out.append({"name": b, "count": cnt, "files": len(files),
+                    "size": size, "commits": commits})
+    cats = {"code": ["clean", "master"], "audio": ["audio"],
+            "models": ["models"], "data": ["data"]}
+    return {"branches": out, "categories": cats}
+
+def commit_files(branch, h):
+    r = git(["-c", "core.quotePath=false", "show", "--name-only",
+             "--pretty=format:", h])
+    files = [x.strip() for x in r.stdout.splitlines() if x.strip()]
+    return {"hash": h, "files": files}
+
 def git_state():
     br = git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
     n = git(["rev-list", "--count", "HEAD"]).stdout.strip()
@@ -223,69 +257,77 @@ def git_state():
 
 PAGE = """<!doctype html><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>VoxForge 试听</title>
+<title>VoxForge 归档</title>
 <style>
 *{box-sizing:border-box}
-body{background:#12151a;color:#c8d0de;font-family:system-ui;margin:0;padding:14px}
-h1{font-size:15px;margin:0 0 10px;font-weight:600}
+body{background:#0f1216;color:#c8d0de;font-family:system-ui;margin:0;padding:14px}
+h1{font-size:16px;margin:0 0 2px}
+.sub{font-size:11px;color:#6f7a8c;margin-bottom:14px}
+.cat{font-size:11px;letter-spacing:1px;color:#5f6a7c;margin:16px 0 6px}
+.br{background:#151a21;border:1px solid #242c37;padding:11px;margin-bottom:8px;
+cursor:pointer}
+.br:active{border-color:#4E9CF5}
+.bname{font-size:14px;font-weight:600}
+.meta{font-size:11px;color:#6f7a8c;margin-top:3px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.commits{display:none;border-top:1px solid #1e242c;margin-top:9px;padding-top:7px}
+.cm{padding:6px 2px;font-size:12px}
+.chash{color:#4E9CF5;font-family:ui-monospace,monospace;margin-right:6px}
+.files{display:none;padding:6px 0 2px 14px}
+.file{font-size:12px;padding:4px 0;color:#9aa6b8;cursor:pointer}
+.file:active{color:#4E9CF5}
+audio{width:100%;margin-top:10px}
 button{background:#1d222b;color:#c8d0de;border:1px solid #2c3340;border-radius:0;
-padding:12px;width:100%;font-size:14px}
-button:active{background:#27303c;border-color:#4E9CF5}
-.card{background:#171b22;border:1px solid #262d38;padding:10px;margin-top:12px}
-.card h2{font-size:12px;color:#7d879a;margin:0 0 8px;font-weight:500}
-audio{width:100%;margin-top:8px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;
-border-bottom:1px solid #1e242c;cursor:pointer}
-.row:active{background:#202835}
-.hash{color:#4E9CF5;font-family:ui-monospace,monospace;font-size:11px}
-.msg{font-size:13px;margin-top:2px}
-.date{color:#5f6a7c;font-size:11px}
-.badge{background:#1f2a3a;color:#7fb0ff;padding:1px 6px;font-size:10px;margin-left:6px}
-#sub{font-size:11px;color:#6f7a8c;margin-bottom:8px}
+padding:11px;width:100%;font-size:13px;margin-bottom:10px}
 </style>
-<h1>VoxForge 试听</h1>
-<div id=sub>就绪</div>
+<h1>VoxForge 归档</h1>
+<div class=sub id=sub>加载中…</div>
 <button onclick="synth()">合成新音频</button>
-<div class=card><h2>播放</h2>
-<div id=now style="font-size:12px;color:#8d97a8">—</div>
-<audio id=au controls></audio></div>
-<div class=card><h2>Git 历史 <span id=gitinfo></span></h2>
-<div id=list></div></div>
+<audio id=au controls></audio>
+<div id=repo></div>
 <script>
-let cur='';
+const CATNAME={code:'代码',audio:'中间存档',models:'模型',data:'数据'};
+function fmt(b){ return b>1048576?(b/1048576).toFixed(1)+'MB':(b/1024).toFixed(0)+'KB'; }
 function load(){
-  fetch('/state').then(r=>r.json()).then(s=>{
-    document.getElementById('gitinfo').innerHTML =
-      '<span class=badge>'+s.branch+'</span><span class=badge>'+s.count+'</span>';
-    const box=document.getElementById('list');
-    box.innerHTML = s.log.filter(r=>r.file).map(r=>
-      '<div class=row data-f="'+r.file+'">'+
-      '<div><div class=hash>'+r.hash+'</div><div class=msg>'+r.msg+'</div></div>'+
-      '<div class=date>'+r.date+'</div></div>').join('');
-    box.querySelectorAll('.row').forEach(el=>{
-      el.addEventListener('click', ()=>play(el.dataset.f));
+  fetch('/repo').then(r=>r.json()).then(d=>{
+    const byName={}; d.branches.forEach(b=>byName[b.name]=b);
+    let html='';
+    for(const [cat,names] of Object.entries(d.categories)){
+      html+='<div class=cat>'+CATNAME[cat]+'</div>';
+      for(const n of names){
+        const b=byName[n]; if(!b) continue;
+        html+='<div class=br><div class=bname>'+b.name+'</div>'+
+          '<div class=meta>'+b.count+' 次提交 · '+b.files+' 个文件 · '+fmt(b.size)+'</div>'+
+          '<div class=commits>';
+        b.commits.forEach(c=>{
+          html+='<div class=cm><span class=chash>'+c.hash+'</span>'+c.msg+
+                ' <span style="color:#5f6a7c">'+c.date+'</span></div>';
+        });
+        html+='</div></div>';
+      }
+    }
+    document.getElementById('repo').innerHTML=html;
+    document.querySelectorAll('.br').forEach(el=>{
+      el.addEventListener('click',ev=>{
+        const c=el.querySelector('.commits');
+        c.style.display = c.style.display==='block'?'none':'block';
+      });
     });
-    document.getElementById('sub').textContent='就绪 · '+s.count+' 条存档';
+    document.getElementById('sub').textContent=
+      d.branches.length+' 个分支 · '+d.branches.reduce((a,b)=>a+ +b.count,0)+' 次提交';
   });
-}
-function play(f){
-  if(!f) return;
-  const au=document.getElementById('au');
-  au.src='/audio/'+encodeURIComponent(f); au.play();
-  document.getElementById('now').textContent=f;
 }
 function synth(){
   document.getElementById('sub').textContent='合成中…';
   fetch('/synth?voice=child&dur=260&inst=2').then(r=>r.text()).then(n=>{
     document.getElementById('sub').textContent='已生成 '+n;
-    document.getElementById('now').textContent=n;
     const au=document.getElementById('au');
-    au.src='/audio/'+encodeURIComponent(n); au.play();
-    load();
+    au.src='/audio/'+encodeURIComponent(n); au.play(); load();
   });
 }
 load();
 </script>"""
+
 
 
 class H(BaseHTTPRequestHandler):
@@ -364,6 +406,25 @@ class H(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/":
             return self._send(200, PAGE.encode())
+        if u.path == "/repo":
+            return self._send(200, json.dumps(repo_view()).encode(), "application/json")
+        if u.path.startswith("/commit/"):
+            h = u.path[len("/commit/"):]
+            if not re.fullmatch(r"[0-9a-f]{4,40}", h):
+                return self._send(400, b"bad")
+            return self._send(200, json.dumps(commit_files("", h)).encode(),
+                              "application/json")
+        if u.path.startswith("/raw/"):
+            rest = urllib.parse.unquote(u.path[len("/raw/"):])
+            if "/" not in rest:
+                return self._send(400, b"bad")
+            br, path = rest.split("/", 1)
+            r = subprocess.run(["git", "-C", os.path.dirname(AUDIO_WT) + "/VoxSynth",
+                                "show", f"{br}:{path}"], capture_output=True)
+            if r.returncode != 0:
+                return self._send(404, b"missing")
+            ctype = "audio/wav" if path.endswith(".wav") else "text/plain; charset=utf-8"
+            return self._send(200, r.stdout, ctype)
         if u.path == "/state":
             st = git_state()
             st["latest"] = LATEST["name"]
