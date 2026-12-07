@@ -35,6 +35,18 @@ int main(int argc, char** argv) {
         vx::GlRenderer gl;
         const int gw = (int)g.width / 4, gh = (int)g.height / 4;
         if (gl.init(gw, gh) && gl.draw(g)) {
+            // 画文字
+            vx::TextRenderer tr;
+            if (tr.init(nullptr, 14)) {
+                for (const auto& wd : g.widgets) {
+                    if (wd.text.empty()) continue;
+                    std::vector<unsigned char> bmp; int bw = 0, bh = 0;
+                    if (!tr.rasterize(wd.text, bmp, bw, bh)) continue;
+                    gl.drawBitmap(bmp, bw, bh,
+                                  (int)(wd.x / 4) + 4, (int)(wd.y / 4) + 2,
+                                  0.85f, 0.89f, 0.96f);
+                }
+            }
             std::vector<unsigned char> rgb;
             if (gl.readback(rgb)) {
                 FILE* gf = std::fopen(ppmPath.c_str(), "wb");
