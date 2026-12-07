@@ -2,6 +2,7 @@
 //
 // 用法: kt_lint <in.dsl> [-o annotated.dsl]
 #include "dsl_lint.h"
+#include "i18n.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -30,7 +31,21 @@ int main(int argc, char** argv) {
             if (!vx::loadVsfg(argv[i + 1], pk)) {
                 std::fprintf(stderr, "语言包读取失败: %s\n", argv[i + 1]);
             } else {
-                vx::activeLangPack() = pk;
+                const auto miss = vx::missingKeys(pk.strings);
+                if (!miss.empty()) {
+                    std::fprintf(stderr, "语言包 %s 支持不全：缺 %zu/%zu 项\n",
+                                 pk.id.c_str(), miss.size(), vx::i18nKeys().size());
+                    std::fprintf(stderr, "是否加载并用内置文案补齐？[y/N] ");
+                    std::fflush(stderr);
+                    char ans[8] = {0};
+                    if (!std::fgets(ans, sizeof ans, stdin) || (ans[0] != 'y' && ans[0] != 'Y')) {
+                        std::fprintf(stderr, "已取消加载，使用内置语言\n");
+                    } else {
+                        vx::activeLangPack() = pk;   // 缺项自动回退内置
+                    }
+                } else {
+                    vx::activeLangPack() = pk;
+                }
             }
         }
     }
