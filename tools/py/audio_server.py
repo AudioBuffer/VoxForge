@@ -215,31 +215,26 @@ overflow:auto;z-index:9">
 <select id=voice style="background:#1d222b;color:#c8d0de;border:1px solid #2c3340;padding:8px">
 <option value=female>女声</option><option value=male selected>男声</option>
 <option value=child>童声</option></select>
+<button style="width:auto;padding:8px 14px" onclick="insertSkeleton()">框架</button>
 <button style="width:auto;padding:8px 14px" onclick="closeEditor()">关闭</button>
 </div>
-<textarea id=dsl spellcheck=false style="width:100%;height:62vh;background:#161a21;color:#c8d0de;
+<textarea id=dsl spellcheck=false placeholder="{&#10;[synthesizer_start]&#10;[歌词,歌词音素切分,发音时长,发音位置,特殊参数]&#10;...&#10;}" style="width:100%;height:62vh;background:#161a21;color:#c8d0de;
 border:1px solid #2c3340;font-family:ui-monospace,monospace;font-size:13px;padding:10px;
 line-height:1.6;tab-size:2"></textarea>
 <div id=edmsg style="color:#7d879a;font-size:12px;margin-top:8px"></div>
 </div>
 <script>
-const SAMPLE = `{
-[synthesizer_start]
-[歌词,歌词音素切分,发音时长,发音位置,特殊参数]
-[ni,n/i,600,10,NaN]
-[hao,h/ao,600,620,NaN]
-[synthesizer_end]
-}
-{
-[F0_start]
-["10,0.01","600,0.60","262,0.26",NaN]
-["620,0.62","600,0.60","330,0.33",NaN]
-[F0_end]
-}`;
 function openEditor(){
   document.getElementById('ed').style.display='block';
+  document.getElementById('dsl').focus();
+}
+const NL = String.fromCharCode(10);
+const SKELETON = ["{","[synthesizer_start]","[歌词,歌词音素切分,发音时长,发音位置,特殊参数]","[,,,NaN]","[synthesizer_end]","}","{","[F0_start]","[,,,NaN]","[F0_end]","}"].join(NL);
+function insertSkeleton(){
   const t=document.getElementById('dsl');
-  if(!t.value) t.value=SAMPLE;
+  t.value = SKELETON;
+  t.focus();
+  document.getElementById('edmsg').textContent='已插入空框架，请逐行填写';
 }
 function closeEditor(){ document.getElementById('ed').style.display='none'; }
 function renderDsl(){
