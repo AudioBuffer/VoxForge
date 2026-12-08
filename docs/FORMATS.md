@@ -1,12 +1,17 @@
 # 工程存档格式
 
-| 版本 | 扩展名 | 类型 | 用途 |
+| 格式 | 扩展名 | 类型 | 定位 |
 |---|---|---|---|
-| **V1** | `.vfs` | **纯 DSL 文本** | 手写、AI 生成、引擎直吃 |
-| V2 | `.vfs` | 结构化文本 | 多轨 + 参数（编辑器用） |
-| V2 | `.vfsl` | 二进制 | 加载快，分发/运行时 |
+| **Debug** | `.vfs` | 结构化 UTF-8 文本 | **主推**：多轨、每轨完整参数、可读可 diff |
+| **Release** | `.vfsl` | 二进制（带魔数与 CRC） | **主推**：加载快、分发用 |
+| 兼容 | `.vfs` | 纯 DSL | V1 遗留，仍可读 |
 
-> 默认推荐 **V1**：文件内容就是 DSL，人好写、模型好写、引擎不用转换。
+导出时二选一：
+
+```bash
+kt_vfs export debug   song.vfsl  song.vfs    # 文本（debug）
+kt_vfs export release song.vfs   song.vfsl   # 二进制（release）
+```
 
 ## V1：DSL 即文件
 

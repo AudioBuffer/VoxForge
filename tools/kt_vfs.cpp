@@ -8,6 +8,22 @@
 int main(int argc, char** argv) {
     if (argc < 3) { std::fprintf(stderr, "kt_vfs info|to-vfsl|to-vfs <in> [out]\n"); return 2; }
     const char* cmd = argv[1];
+    if (!std::strcmp(cmd, "export")) {
+        if (argc < 5) { std::fprintf(stderr, "kt_vfs export debug|release <in> <out>\n"); return 2; }
+        const std::string mode = argv[2];
+        const std::string src = argv[3];
+        const bool srcBin = src.size() > 5 && src.substr(src.size() - 5) == ".vfsl";
+        vx::VfsProject pp;
+        if (!(srcBin ? vx::loadVfsl(src, pp) : vx::loadVfsText(src, pp))) {
+            std::fprintf(stderr, "读取失败: %s\n", src.c_str()); return 1;
+        }
+        const bool rel = (mode == "release" || mode == "r");
+        const bool okk = rel ? vx::saveVfsl(argv[4], pp) : vx::saveVfsText(argv[4], pp);
+        if (!okk) { std::fprintf(stderr, "写入失败\n"); return 1; }
+        std::printf("%s -> %s (%s)\n", src.c_str(), argv[4],
+                    rel ? "release 二进制" : "debug 文本");
+        return 0;
+    }
     const std::string in = argv[2];
     const bool bin = in.size() > 5 && in.substr(in.size() - 5) == ".vfsl";
     vx::VfsProject p;
