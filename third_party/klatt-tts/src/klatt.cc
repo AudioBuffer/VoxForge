@@ -342,7 +342,12 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
       fric_out = fric_bp_.Step(NextNoise()) * af * p_.fric_gain;
     }
 
-    out[s] = cascade_out + fric_out;
+    float finalOut = cascade_out + fric_out;
+    if (p_.drive > 0.01f) {
+      const float g = 1.0f + p_.drive * 5.0f;
+      finalOut = std::tanh(finalOut * g) / std::tanh(g);
+    }
+    out[s] = finalOut;
   }
 }
 

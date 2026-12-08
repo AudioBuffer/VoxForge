@@ -103,7 +103,8 @@ struct KlattParams {
   float bw_f0_coef = 0.0f;
   float bw_voice_scale = 1.0f;
   float hf_boost_db = 0.0f;
-  float hf_track = 1.0f;         // F7-F10 跟随 F3/F4 的程度（0=固定）      // >3kHz 搁架提升   // 声线级带宽缩放
+  float hf_track = 1.0f;
+  float drive = 0.0f;         // F7-F10 跟随 F3/F4 的程度（0=固定）      // >3kHz 搁架提升   // 声线级带宽缩放
 };
 
 // A general biquad, used as a band-pass for the frication source. Unlike the

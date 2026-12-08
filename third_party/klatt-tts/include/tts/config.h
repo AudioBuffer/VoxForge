@@ -68,7 +68,8 @@ struct VoiceParams {
   // formant_scale ~1.18, f0_scale ~1.9.
   float bw_scale = 1.0f;
   float hf_boost_db = 0.0f;
-  float hf_track = 1.0f;   // 高频共振峰跟随 F3/F4   // 高频搁架提升（dB）   // 共振峰带宽整体缩放（女声/童声带宽更宽）
+  float hf_track = 1.0f;
+  float drive = 0.0f;      // 饱和/嘶吼强度 0..1   // 高频共振峰跟随 F3/F4   // 高频搁架提升（dB）   // 共振峰带宽整体缩放（女声/童声带宽更宽）
   float formant_scale =
       1.0f;               // multiplies all formant/nasal/frication frequencies
   float f0_scale = 1.0f;  // multiplies the whole F0 contour

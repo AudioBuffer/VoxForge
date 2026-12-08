@@ -25,7 +25,8 @@ struct VoicePreset {
     float hfBoostDb = 0.0f;    // 高频搁架提升（男声提亮用）      // 共振峰带宽缩放（女声更宽）
     float f6Scale = 1.0f;      // F6 乘法缩放（高频泛音位置）
     float f7Scale = 1.0f;      // F7 乘法缩放
-    float lfRd = 0.0f;         // LF 声门形状（0 = 用默认 0.5，越小越亮）
+    float lfRd = 0.0f;
+    float drive = 0.0f;      // 0 正常 .. 1 嘶吼         // LF 声门形状（0 = 用默认 0.5，越小越亮）
 };
 
 inline const VoicePreset& voiceByName(const std::string& n) {
@@ -46,6 +47,7 @@ inline void applyVoice(const VoicePreset& v, tts::VoiceParams& p) {
     p.bw_scale = v.bwScale;
     p.hf_boost_db = v.hfBoostDb;
     if (v.lfRd > 0.0f) p.lf_rd = v.lfRd;
+    p.drive = v.drive;
     p.breath = v.breath;
     p.source_tilt_db = v.tiltDb;
     p.f0_start = v.f0Start;

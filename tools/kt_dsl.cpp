@@ -64,6 +64,7 @@ int main(int argc, char** argv) {
     const double fmtScale = (argc > 4) ? std::atof(argv[4]) : 1.0;
     const double tiltDb   = (argc > 5) ? std::atof(argv[5]) : 8.0;
     const double openQ    = (argc > 6) ? std::atof(argv[6]) : 0.40;
+    const double driveArg = (argc > 7) ? std::atof(argv[7]) : 0.0;
 
     // 读文件
     std::string src;
@@ -90,6 +91,7 @@ int main(int argc, char** argv) {
     vp.formant_scale = (float)fmtScale;
     vp.source_tilt_db = (float)tiltDb;
     vp.glottal_open = (float)openQ;
+    vp.drive = (float)driveArg;
     vp.formant_smooth_ms = 32.0f;
     vp.av_smooth_ms = 12.0f;
 
