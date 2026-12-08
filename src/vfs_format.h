@@ -164,7 +164,7 @@ inline bool saveVfsText(const std::string& path, const VfsProject& p) {
         for (const auto& n : t.notes) {
             const int dur = (int)(n.durMs + 0.5f);
             const int pos = (int)(n.startMs + 0.5f);
-            std::fprintf(f, "[%s,-\,%d,%d,NaN]\n",
+            std::fprintf(f, "[%s,-,%d,%d,NaN]\n",
                          n.lyric.empty() ? "-" : n.lyric.c_str(), dur, pos);
         }
         std::fprintf(f, "[synthesizer_end]\n}\n");

@@ -181,8 +181,6 @@ float KlattSynth::NextNoise() {
 
 void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
                              int samples_per_frame, float* out) {
-  static bool dbg = false;
-  if (!dbg) { std::fprintf(stderr, "[dbg] hf_boost_db=%.2f bw_voice=%.2f tilt=%.2f\n", p_.hf_boost_db, p_.bw_voice_scale, p_.tilt_db); dbg = true; }
   // 高频搁架系数（每帧刷新，随 p_ 生效）
   {
     constexpr float kCut = 3000.0f;
