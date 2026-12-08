@@ -1,83 +1,79 @@
-# 工程存档格式
+# 工程存档格式 .vfs / .vfsl
 
 | 扩展名 | 类型 | 用途 |
 |---|---|---|
-| `.vfs` | **UTF-8 纯文本** | 人可读写、git diff 友好、可手改 |
-| `.vfsl` | **二进制** | 加载快、体积小、运行时/分发 |
+| `.vfs` | UTF-8 纯文本 | 人可读写、git diff 友好 |
+| `.vfsl` | 二进制 | 加载快、体积小、分发 |
 
-两者表达同一个工程，可互转。
+同一工程可互转，**换任何设备都能 1:1 还原音色**——因为每条轨道记录了完整合成参数。
 
-## .vfs 文本格式
-
-```
-vfs 1
-name 小星星
-voice child
-sr 44100
-tempo 120.00
-
-# 音符：lyric<TAB>start_ms<TAB>dur_ms<TAB>hz
-[notes] 7
-一	0	500	523.25
-闪	500	500	523.25
-...
-
-# 音高控制点：ms<TAB>hz
-[f0] 3
-0	523.25
-2000	880.00
-3800	783.99
-```
-
-规则：
-- 首行必须是 `vfs <版本>`
-- 头字段：`name` `voice` `sr` `tempo`
-- `[notes] N` 后跟 N 行，字段用 **Tab** 分隔
-- 无歌词用 `-` 占位
-- `[f0] N` 后跟 N 行 `ms<TAB>hz`
-- `#` 开头为注释
-
-## .vfsl 二进制格式
+## 文件头（全局信息）
 
 ```
-偏移  类型      内容
-0     char[4]   "VFSL"
-4     u16       版本 = 1
-6     u16       标志位
-8     str       name        (u32 长度 + UTF-8 字节)
-…     str       voice
-…     i32       采样率
-…     f32       速度
-…     u32       音符数 N
-…     N × { f32 startMs, f32 durMs, f32 hz, str lyric }
-…     u32       F0 点数 M
-…     M × { f32 ms, f32 hz }
+vfs 2                    版本
+name 小星星               工程名
+author VoxForge          作者
+tempo 120.00             速度
+timesig 4/4              拍号
+sr 44100                 采样率
+tracks 2                 轨道数
 ```
 
-所有整数小端；字符串长度上限 1MB；音符/控制点数上限 1600 万。
+## 轨道块（每人声合成器一条）
 
-## 转换工具
+```
+[track 0]
+name 主唱                轨道名
+voice child              预设名
+f0scale 1.0000           音高倍数
+formant 1.2400           声道长度
+bw 1.2800                共振峰带宽
+tilt 7.00                频谱倾斜
+breath 0.100             气声量
+f0start 240.0            起始音高
+hfboost 0.00             高频增益
+f6 1.000 / f7 1.040      高频共振峰缩放
+lfrd 0.00                声门形状（0=Rosenberg）
+jitter 0.00220           周期抖动
+shimmer 0.01200          幅度抖动
+open 0.400               开商
+hftrack 1.000            F7-F10 跟随 F3/F4
+gain 1.000 / pan 0.000   混音
+mute 0
+[notes] N                音符：lyric<TAB>start<TAB>dur<TAB>hz
+[ f0 ] M                 控制点：ms<TAB>hz
+```
+
+## 二进制 .vfsl
+
+```
+"VFSL" u16=2 u16=flags
+str name | str author | f32 tempo | str timesig | i32 sr | u32 tracks
+每轨：
+  str name | str voice
+  14 × f32   (f0scale…hftrack)
+  f32 gain | f32 pan | u8 mute
+  u32 nNotes + {f32 start, f32 dur, f32 hz, str lyric} × N
+  u32 nF0    + {f32 ms, f32 hz} × M
+```
+
+## 工具
 
 ```bash
-kt_vfs info   demo.vfs          # 查看信息
-kt_vfs to-vfsl demo.vfs d.vfsl  # 文本 → 二进制
-kt_vfs to-vfs  d.vfsl demo.vfs  # 二进制 → 文本
+kt_vfs info   demo.vfs
+kt_vfs to-vfsl demo.vfs demo.vfsl
+kt_vfs to-vfs  demo.vfsl demo.vfs
 ```
 
-## 体积对比（同一工程）
+## 体积
 
-| 格式 | 大小 |
-|---|---|
-| .vfs | 321 字节 |
-| .vfsl | **203 字节** |
+| 工程 | .vfs | .vfsl |
+|---|---|---|
+| 2 轨 9 音符 | 814 B | **446 B** |
 
-音符多时二进制优势更明显（省掉 Tab 分隔与重复的文本格式）。
-
-## 与 DSL 的关系
+## 与 DSL 的分工
 
 | 格式 | 角色 |
 |---|---|
-| `.vfs` / `.vfsl` | **工程存档**（编辑器读写） |
-| DSL（`[synthesizer_start]`…） | **渲染输入**（引擎消费） |
-
-存档转 DSL 由服务器/工具完成，不要求用户手写 DSL。
+| `.vfs` / `.vfsl` | 工程存档（编辑器读写） |
+| DSL | 渲染输入（引擎消费，由存档自动生成） |
