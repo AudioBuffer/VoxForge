@@ -7,16 +7,17 @@
 
 同一工程可互转，**换任何设备都能 1:1 还原音色**——因为每条轨道记录了完整合成参数。
 
-## 文件头（全局信息）
+## 文件头 `[head]`
 
 ```
-vfs 2                    版本
-name 小星星               工程名
-author VoxForge          作者
-tempo 120.00             速度
-timesig 4/4              拍号
-sr 44100                 采样率
-tracks 2                 轨道数
+[head]
+version 2
+name 小星星
+author VoxForge
+tempo 120.00
+timesig 4/4
+sr 44100
+tracks 2
 ```
 
 ## 轨道块（每人声合成器一条）
@@ -40,9 +41,31 @@ open 0.400               开商
 hftrack 1.000            F7-F10 跟随 F3/F4
 gain 1.000 / pan 0.000   混音
 mute 0
-[notes] N                音符：lyric<TAB>start<TAB>dur<TAB>hz
-[ f0 ] M                 控制点：ms<TAB>hz
+{ ... }                  歌词块（DSL 语法，见下）
+{ ... }                  F0 控制点块（DSL 语法）
 ```
+
+## 歌词块与 F0 块（DSL 语法，人可手写）
+
+```
+{
+[synthesizer_start]
+[歌词,歌词音素切分,发音时长,发音位置,特殊参数]
+[一,-,500,0,NaN]
+[闪,-,500,500,NaN]
+[synthesizer_end]
+}
+{
+[F0_start]
+["0,0.000","500,0.500","523.2,0.523",NaN]
+["500,0.500","500,0.500","523.2,0.523",NaN]
+[F0_end]
+}
+```
+
+- 音素字段写 `-` 时由引擎 G2P 自动补
+- 特殊参数支持 `TS/FP/FI/GI/VI/BZCG`，无则填 `NaN`
+- 双单位字段 `"毫秒,秒"`，不一致时以毫秒为准并自动修正
 
 ## 二进制 .vfsl
 

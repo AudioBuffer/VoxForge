@@ -4,6 +4,7 @@
 // 换设备只要装了引擎就能 1:1 还原音色。
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -78,11 +79,42 @@ struct VfsProject {
     }
 };
 
-// ---------------- 文本 ----------------
+// ---------------- 文本（人可读，DSL 风格） ----------------
+namespace vfstext {
+
+// 按顶层逗号切分，忽略 <...> 与 "..." 内部
+inline std::vector<std::string> splitTop(const std::string& s) {
+    std::vector<std::string> out;
+    std::string cur;
+    int ang = 0, quo = 0;
+    for (char c : s) {
+        if (c == '<') ++ang;
+        else if (c == '>') --ang;
+        else if (c == '"') quo ^= 1;
+        if (c == ',' && ang == 0 && quo == 0) { out.push_back(cur); cur.clear(); continue; }
+        cur += c;
+    }
+    out.push_back(cur);
+    for (auto& x : out) {
+        while (!x.empty() && (x.front() == ' ' || x.front() == '\t')) x.erase(x.begin());
+        while (!x.empty() && (x.back() == ' ' || x.back() == '\t')) x.pop_back();
+    }
+    return out;
+}
+
+inline std::string pickMs(const std::string& field) {
+    // "10,0.01" -> 取毫秒（第一个数）；纯数字也接受
+    const auto v = splitTop(field);
+    if (v.empty()) return "0";
+    return v[0];
+}
+}  // namespace vfstext
+
 inline bool saveVfsText(const std::string& path, const VfsProject& p) {
     FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return false;
-    std::fprintf(f, "vfs %d\n", p.version);
+    std::fprintf(f, "[head]\n");
+    std::fprintf(f, "version %d\n", p.version);
     std::fprintf(f, "name %s\n", p.name.c_str());
     if (!p.author.empty()) std::fprintf(f, "author %s\n", p.author.c_str());
     std::fprintf(f, "tempo %.2f\n", (double)p.tempo);
@@ -94,8 +126,7 @@ inline bool saveVfsText(const std::string& path, const VfsProject& p) {
         const auto& t = p.tracks[ti];
         const auto& v = t.voice;
         std::fprintf(f, "\n[track %zu]\n", ti);
-        std::fprintf(f, "name %s\n", t.name.c_str());
-        std::fprintf(f, "voice %s\n", v.voice.c_str());
+        std::fprintf(f, "name %s\nvoice %s\n", t.name.c_str(), v.voice.c_str());
         std::fprintf(f, "f0scale %.4f\nformant %.4f\nbw %.4f\ntilt %.2f\nbreath %.3f\n",
                      (double)v.f0Scale, (double)v.formantScale, (double)v.bwsScale,
                      (double)v.tiltDb, (double)v.breath);
@@ -107,13 +138,27 @@ inline bool saveVfsText(const std::string& path, const VfsProject& p) {
                      (double)v.hfTrack);
         std::fprintf(f, "gain %.3f\npan %.3f\nmute %d\n",
                      (double)t.gain, (double)t.pan, t.mute ? 1 : 0);
-        std::fprintf(f, "[notes] %zu\n", t.notes.size());
-        for (const auto& n : t.notes)
-            std::fprintf(f, "%s\t%.1f\t%.1f\t%.2f\n", n.lyric.empty() ? "-" : n.lyric.c_str(),
-                         (double)n.startMs, (double)n.durMs, (double)n.hz);
-        std::fprintf(f, "[f0] %zu\n", t.f0.size());
-        for (const auto& q : t.f0)
-            std::fprintf(f, "%.1f\t%.2f\n", (double)q.ms, (double)q.hz);
+        // 歌词块（DSL 语法）
+        std::fprintf(f, "{\n[synthesizer_start]\n[歌词,歌词音素切分,发音时长,发音位置,特殊参数]\n");
+        for (const auto& n : t.notes) {
+            const int dur = (int)(n.durMs + 0.5f);
+            const int pos = (int)(n.startMs + 0.5f);
+            std::fprintf(f, "[%s,-\,%d,%d,NaN]\n",
+                         n.lyric.empty() ? "-" : n.lyric.c_str(), dur, pos);
+        }
+        std::fprintf(f, "[synthesizer_end]\n}\n");
+        // F0 控制点块
+        std::fprintf(f, "{\n[F0_start]\n");
+        std::fprintf(f, "[\"按毫秒计的控制点起始位置,按秒计的控制点起始位置\",\"按毫秒计的控制点持续时间,按秒计的控制点持续时间\",\"按hz的频率信息,按khz的频率信息\",<可选的特殊参数>]\n");
+        for (size_t i = 0; i < t.notes.size(); ++i) {
+            const auto& n = t.notes[i];
+            const int pos = (int)(n.startMs + 0.5f);
+            const int dur = (int)(n.durMs + 0.5f);
+            std::fprintf(f, "[\"%d,%.3f\",\"%d,%.3f\",\"%.1f,%.3f\",NaN]\n",
+                         pos, pos / 1000.0, dur, dur / 1000.0,
+                         (double)n.hz, (double)n.hz / 1000.0);
+        }
+        std::fprintf(f, "[F0_end]\n}\n");
     }
     std::fclose(f);
     return true;
@@ -122,10 +167,12 @@ inline bool saveVfsText(const std::string& path, const VfsProject& p) {
 inline bool loadVfsText(const std::string& path, VfsProject& p) {
     FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return false;
-    char line[1024];
-    int section = 0;             // 0 头, 1 轨道参数, 2 notes, 3 f0
+    char line[2048];
+    int section = 0;      // 0 head, 1 track 参数, 2 歌词块, 3 F0 块
+    int blockMark = 0;    // 每遇到 { 记一次
     p = VfsProject{};
     VfsTrack* cur = nullptr;
+    std::vector<float> pendingNoteHz;   // 先收集 pos/dur，hz 由 F0 块补
     while (std::fgets(line, sizeof line, f)) {
         std::string s(line);
         while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
@@ -136,11 +183,14 @@ inline bool loadVfsText(const std::string& path, VfsProject& p) {
             section = 1;
             continue;
         }
-        if (s.rfind("[notes]", 0) == 0) { section = 2; continue; }
-        if (s.rfind("[f0]", 0) == 0) { section = 3; continue; }
+        if (s[0] == '{') { ++blockMark; section = (blockMark % 2 == 1) ? 2 : 3; continue; }
+        if (s[0] == '}') continue;
+        if (s.rfind("[synthesizer_start]", 0) == 0 || s.rfind("[F0_start]", 0) == 0) continue;
+        if (s.rfind("[synthesizer_end]", 0) == 0 || s.rfind("[F0_end]", 0) == 0) continue;
+        if (s.rfind("[歌词", 0) == 0 || s.rfind("[按毫秒计", 0) == 0) continue;
 
         if (section == 0) {
-            if (s.rfind("vfs ", 0) == 0) p.version = std::atoi(s.c_str() + 4);
+            if (s.rfind("version ", 0) == 0) p.version = std::atoi(s.c_str() + 8);
             else if (s.rfind("name ", 0) == 0) p.name = s.substr(5);
             else if (s.rfind("author ", 0) == 0) p.author = s.substr(7);
             else if (s.rfind("tempo ", 0) == 0) p.tempo = (float)std::atof(s.c_str() + 6);
@@ -149,6 +199,7 @@ inline bool loadVfsText(const std::string& path, VfsProject& p) {
             continue;
         }
         if (!cur) continue;
+
         if (section == 1) {
             auto val = [&](const char* k, float& dst) {
                 const size_t n = std::strlen(k);
@@ -177,26 +228,34 @@ inline bool loadVfsText(const std::string& path, VfsProject& p) {
             continue;
         }
         if (section == 2) {
-            const size_t t1 = s.find('\t');
-            if (t1 == std::string::npos) continue;
-            const size_t t2 = s.find('\t', t1 + 1), t3 = s.find('\t', t2 + 1);
-            if (t2 == std::string::npos || t3 == std::string::npos) continue;
+            if (s[0] != '[') continue;
+            const size_t e = s.rfind(']');
+            if (e == std::string::npos) continue;
+            const auto fields = vfstext::splitTop(s.substr(1, e - 1));
+            if (fields.size() < 4) continue;
             VfsNote n;
-            n.lyric = s.substr(0, t1);
+            n.lyric = fields[0];
             if (n.lyric == "-") n.lyric.clear();
-            n.startMs = (float)std::atof(s.substr(t1 + 1, t2 - t1 - 1).c_str());
-            n.durMs = (float)std::atof(s.substr(t2 + 1, t3 - t2 - 1).c_str());
-            n.hz = (float)std::atof(s.substr(t3 + 1).c_str());
+            n.durMs = (float)std::atof(fields[2].c_str());
+            n.startMs = (float)std::atof(fields[3].c_str());
             cur->notes.push_back(std::move(n));
             continue;
         }
         if (section == 3) {
-            const size_t t = s.find('\t');
-            if (t == std::string::npos) continue;
-            VfsF0Point q;
-            q.ms = (float)std::atof(s.substr(0, t).c_str());
-            q.hz = (float)std::atof(s.substr(t + 1).c_str());
-            cur->f0.push_back(q);
+            if (s[0] != '[') continue;
+            const size_t e = s.rfind(']');
+            if (e == std::string::npos) continue;
+            const auto fields = vfstext::splitTop(s.substr(1, e - 1));
+            if (fields.size() < 3) continue;
+            const float pos = (float)std::atof(vfstext::pickMs(fields[0]).c_str());
+            const float hz = (float)std::atof(vfstext::pickMs(fields[2]).c_str());
+            if (hz > 1.0f) {
+                VfsF0Point q{pos, hz};
+                cur->f0.push_back(q);
+                // 同步给同位置的音符
+                for (auto& n : cur->notes)
+                    if (std::fabs(n.startMs - pos) < 1.5f) n.hz = hz;
+            }
         }
     }
     std::fclose(f);
