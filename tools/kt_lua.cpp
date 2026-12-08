@@ -51,7 +51,7 @@ struct State {
     double open = 0.40;
     bool tiltSet = false;    // 只有 synth.set 显式给了才覆盖声线预设
     bool openSet = false;
-    double humanity = 1.0;
+    double humanity = 0.0;   // 拟人化默认关
     double air = 0.0;
     bool autoPitch = false;
     std::vector<float> pcm;          // 输出混音缓冲
