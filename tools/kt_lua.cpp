@@ -143,7 +143,20 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     auto curve = g.autoPitch
                      ? vx::defaultPitchCurve(notes, totalSec)
                      : vx::renderPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs);
-    for (size_t i = 0; i < nFrames && i < curve.size(); ++i) f0[i] = curve[i] * vp.f0_scale;
+    // 自然度：句内音高下倾 + 低频随机游走（人声永远在微抖）
+    {
+        double drift = 0.0;
+        std::mt19937 rng(12345);
+        std::normal_distribution<double> nd(0.0, 1.0);
+        const size_t n = std::min(nFrames, curve.size());
+        for (size_t i = 0; i < n; ++i) {
+            const double pos = n ? (double)i / (double)n : 0.0;
+            const double decl = -18.0 * pos;                 // 到句尾降 18 音分
+            drift = drift * 0.985 + nd(rng) * 0.015;         // 一阶低通随机
+            const double cents = decl + drift * 6.0;         // 约 ±6 音分
+            f0[i] = (float)(curve[i] * vp.f0_scale * std::pow(2.0, cents / 1200.0));
+        }
+    }
 
     tts::KlattSynth synth(44100.0f, tts::synth_detail::MakeKlattParams(vp));
     std::vector<float> pcm;

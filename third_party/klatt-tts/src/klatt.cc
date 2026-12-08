@@ -230,10 +230,31 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     r4_.SetParams(p_.f4, p_.b4 * p_.bw_voice_scale, sample_rate_);
     r5_.SetParams(p_.f5, p_.b5 * p_.bw_voice_scale, sample_rate_);
     if (p_.f6 > 0.0f) r6_.SetParams(p_.f6, p_.b6 * p_.bw_voice_scale, sample_rate_);
-    if (p_.f7 > 0.0f) r7_.SetParams(p_.f7, p_.b7, sample_rate_);
-    if (p_.f8 > 0.0f) r8_.SetParams(p_.f8, p_.b8, sample_rate_);
-    if (p_.f9 > 0.0f) r9_.SetParams(p_.f9, p_.b9, sample_rate_);
-    if (p_.f10 > 0.0f) r10_.SetParams(p_.f10, p_.b10, sample_rate_);
+    // 高频共振峰跟随 F3/F4 轻微漂移：音色有“呼吸”，不是死板固定
+    if (p_.hf_track > 0.0f) {
+      hf_phase_ += 2.0f * 3.14159265f * p_.hf_track * 0.37f / sample_rate_;
+      if (hf_phase_ > 6.2831853f) hf_phase_ -= 6.2831853f;
+      hf_jit_ = hf_jit_ * 0.995f + NextNoise() * 0.05f;
+      const float drift = 1.0f + hf_jit_ * 0.012f + std::sin(hf_phase_) * 0.008f;
+      const float base7 = (f3 * 2.05f + 900.0f) * p_.hf_track;
+      const float f4v = p_.f4;
+      const float base8 = (f4v * 2.15f + 700.0f) * p_.hf_track;
+      const float base9 = (f4v * 2.55f + 900.0f) * p_.hf_track;
+      const float base10 = (f4v * 3.05f + 900.0f) * p_.hf_track;
+      const float m7 = p_.f7 > 0.0f ? p_.f7 : base7;
+      const float m8 = p_.f8 > 0.0f ? p_.f8 : base8;
+      const float m9 = p_.f9 > 0.0f ? p_.f9 : base9;
+      const float m10 = p_.f10 > 0.0f ? p_.f10 : base10;
+      r7_.SetParams(m7 * drift, p_.b7, sample_rate_);
+      r8_.SetParams(m8 * drift, p_.b8, sample_rate_);
+      r9_.SetParams(m9 * drift, p_.b9, sample_rate_);
+      r10_.SetParams(m10 * drift, p_.b10, sample_rate_);
+    } else {
+      if (p_.f7 > 0.0f) r7_.SetParams(p_.f7, p_.b7, sample_rate_);
+      if (p_.f8 > 0.0f) r8_.SetParams(p_.f8, p_.b8, sample_rate_);
+      if (p_.f9 > 0.0f) r9_.SetParams(p_.f9, p_.b9, sample_rate_);
+      if (p_.f10 > 0.0f) r10_.SetParams(p_.f10, p_.b10, sample_rate_);
+    }
     if (p_.subglottal_gain > 0.0f)
       subglottal_.SetParams(p_.subglottal_f, p_.subglottal_f / std::max(0.5f, p_.subglottal_q),
                             sample_rate_);
