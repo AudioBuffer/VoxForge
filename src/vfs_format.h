@@ -79,7 +79,28 @@ struct VfsProject {
     }
 };
 
-// ---------------- 文本（人可读，DSL 风格） ----------------
+// ---------------- V1：直接就是 DSL 文本 ----------------
+// .vfs 文件内容 = 引擎能直接吃的 DSL，人写、AI 写都省事。
+inline bool saveDslV1(const std::string& path, const std::string& dsl) {
+    FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) return false;
+    std::fwrite(dsl.data(), 1, dsl.size(), f);
+    std::fclose(f);
+    return true;
+}
+
+inline bool loadDslV1(const std::string& path, std::string& dsl) {
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    dsl.clear();
+    char buf[65536];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) dsl.append(buf, n);
+    std::fclose(f);
+    return !dsl.empty();
+}
+
+// ---------------- V2：结构化文本（人可读，DSL 风格） ----------------
 namespace vfstext {
 
 // 按顶层逗号切分，忽略 <...> 与 "..." 内部

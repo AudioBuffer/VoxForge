@@ -30,6 +30,38 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (!std::strcmp(cmd, "dsl")) {
+        // 把工程导出为可直接渲染的 DSL
+        std::string out;
+        for (size_t ti = 0; ti < p.tracks.size(); ++ti) {
+            const auto& t = p.tracks[ti];
+            out += "{\n[synthesizer_start]\n[歌词,歌词音素切分,发音时长,发音位置,特殊参数]\n";
+            char line[512];
+            for (const auto& n : t.notes) {
+                std::snprintf(line, sizeof line, "[%s,-,%d,%d,NaN]\n",
+                              n.lyric.empty() ? "-" : n.lyric.c_str(),
+                              (int)(n.durMs + 0.5f), (int)(n.startMs + 0.5f));
+                out += line;
+            }
+            out += "[synthesizer_end]\n}\n{\n[F0_start]\n";
+            for (const auto& n : t.notes) {
+                const int pos = (int)(n.startMs + 0.5f), dur = (int)(n.durMs + 0.5f);
+                std::snprintf(line, sizeof line,
+                              "[\"%d,%.3f\",\"%d,%.3f\",\"%.1f,%.3f\",NaN]\n",
+                              pos, pos / 1000.0, dur, dur / 1000.0,
+                              (double)n.hz, (double)n.hz / 1000.0);
+                out += line;
+            }
+            out += "[F0_end]\n}\n";
+        }
+        if (argc > 3) {
+            if (!vx::saveDslV1(argv[3], out)) { std::fprintf(stderr, "写入失败\n"); return 1; }
+            std::printf("%s -> %s\n", in.c_str(), argv[3]);
+        } else {
+            std::fputs(out.c_str(), stdout);
+        }
+        return 0;
+    }
     if (argc < 4) { std::fprintf(stderr, "缺输出文件\n"); return 2; }
     const bool ok = !std::strcmp(cmd, "to-vfsl") ? vx::saveVfsl(argv[3], p)
                                                  : vx::saveVfsText(argv[3], p);
