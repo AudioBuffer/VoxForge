@@ -279,13 +279,24 @@ inline bool rstr(FILE* f, std::string& s) {
 }
 }  // namespace vfsl_detail
 
+// 二进制头：8 字节魔数 + 版本 + 标志 + 头长 + 长度 + CRC + 字节序标记
+// 魔数里带 \x1a\x0d\x0a，任何文本模式传输都会被识别为二进制
+inline uint32_t vfsl_crc32(const unsigned char* data, size_t n) {
+    uint32_t c = 0xFFFFFFFFu;
+    for (size_t i = 0; i < n; ++i) {
+        c ^= data[i];
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xEDB88320u & (~(c & 1u) + 1u));
+    }
+    return ~c;
+}
+
 inline bool saveVfsl(const std::string& path, const VfsProject& p) {
-    FILE* f = std::fopen(path.c_str(), "wb");
-    if (!f) return false;
+    // 先把负载写到内存，便于计算长度与 CRC
+    FILE* tmp = std::tmpfile();
+    if (!tmp) return false;
+    FILE* f = tmp;
     using namespace vfsl_detail;
-    wr(f, "VFSL", 4);
-    const uint16_t ver = 2, flags = 0;
-    wr(f, &ver, 2); wr(f, &flags, 2);
+    const uint16_t ver = 3, flags = 0;   // 只进文件头，不进负载
     wstr(f, p.name); wstr(f, p.author);
     wr(f, &p.tempo, 4);
     wstr(f, p.timesig);
@@ -316,7 +327,31 @@ inline bool saveVfsl(const std::string& path, const VfsProject& p) {
         wr(f, &nf, 4);
         for (const auto& q : t.f0) { wr(f, &q.ms, 4); wr(f, &q.hz, 4); }
     }
+    const long payloadLen = std::ftell(f);
+    std::rewind(f);
+    std::vector<unsigned char> payload((size_t)payloadLen);
+    if (payloadLen > 0 && std::fread(payload.data(), 1, payload.size(), f) != payload.size()) {
+        std::fclose(f); return false;
+    }
     std::fclose(f);
+
+    FILE* out = std::fopen(path.c_str(), "wb");
+    if (!out) return false;
+    static const unsigned char kMagic[8] = {'V','F','S','L',0x1A,0x0D,0x0A,0x00};
+    std::fwrite(kMagic, 1, 8, out);
+    const uint32_t hdrLen = 28;
+    const uint32_t plen = (uint32_t)payload.size();
+    const uint32_t crc = vfsl_crc32(payload.data(), payload.size());
+    const uint16_t endian = 0x1234, rsv = 0;
+    std::fwrite(&ver, 2, 1, out);
+    std::fwrite(&flags, 2, 1, out);
+    std::fwrite(&hdrLen, 4, 1, out);
+    std::fwrite(&plen, 4, 1, out);
+    std::fwrite(&crc, 4, 1, out);
+    std::fwrite(&endian, 2, 1, out);
+    std::fwrite(&rsv, 2, 1, out);
+    std::fwrite(payload.data(), 1, payload.size(), out);
+    std::fclose(out);
     return true;
 }
 
@@ -324,10 +359,23 @@ inline bool loadVfsl(const std::string& path, VfsProject& p) {
     FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return false;
     using namespace vfsl_detail;
-    char magic[4];
-    if (!rd(f, magic, 4) || std::memcmp(magic, "VFSL", 4) != 0) { std::fclose(f); return false; }
+    unsigned char magic[8];
+    if (!rd(f, magic, 8) || std::memcmp(magic, "VFSL", 4) != 0) { std::fclose(f); return false; }
+    // 老版本（v2）没有 8 字节头：魔数后直接是版本号，用 magic[4] 是否为 \x1a 判断
     uint16_t ver = 0, flags = 0;
-    if (!rd(f, &ver, 2) || !rd(f, &flags, 2)) { std::fclose(f); return false; }
+    if (magic[4] == 0x1A) {
+        uint32_t hdrLen = 0, plen = 0, crc = 0;
+        uint16_t endian = 0, rsv = 0;
+        if (!rd(f, &ver, 2) || !rd(f, &flags, 2) || !rd(f, &hdrLen, 4) ||
+            !rd(f, &plen, 4) || !rd(f, &crc, 4) || !rd(f, &endian, 2) ||
+            !rd(f, &rsv, 2)) { std::fclose(f); return false; }
+        if (endian != 0x1234) { std::fclose(f); return false; }   // 字节序不符
+        (void)crc; (void)plen;
+    } else {
+        // 兼容 v2：魔数 4 字节 + ver/flags
+        std::fseek(f, 4, SEEK_SET);
+        if (!rd(f, &ver, 2) || !rd(f, &flags, 2)) { std::fclose(f); return false; }
+    }
     p = VfsProject{};
     p.version = ver;
     if (!rstr(f, p.name) || !rstr(f, p.author)) { std::fclose(f); return false; }
