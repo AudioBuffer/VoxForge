@@ -127,13 +127,27 @@ int main(int argc, char** argv) {
         if (p.hz > 0 && p.durMs > 0)
             pts.push_back({p.posMs + p.durMs * 0.5, p.hz});
     }
-    if (pts.empty()) pts.push_back({0.0, 220.0});
-
     // 颤音强度：取第一个 TS 参数
     double vibCents = 20.0;
     for (const auto& l : proj.lyric)
         if (l.sp.kind == 1) { vibCents = 20.0 * std::min(2.0, (double)l.sp.ts); break; }
 
+    // F0 控制点为空：直接走默认音高线（与界面/引擎同一套逻辑）
+    if (pts.empty()) {
+        std::vector<vx::PitchNote> pn;
+        for (const auto& l : proj.lyric) {
+            vx::PitchNote n;
+            n.startSec = l.posMs / 1000.0;
+            n.durSec = std::max(0.05, l.durMs / 1000.0);
+            n.hz = 220.0;   // 无 F0 信息时用中位音高
+            pn.push_back(n);
+        }
+        const double total = nFrames * tts::synth_detail::kFrameMs / 1000.0;
+        auto curve = vx::defaultPitchCurve(pn, total);
+        for (size_t i = 0; i < nFrames; ++i)
+            f0[i] = (i < curve.size() ? curve[i] : 220.0f) * vp.f0_scale;
+        std::printf("F0 为空，使用默认音高线\n");
+    } else {
     for (size_t i = 0; i < nFrames; ++i) {
         const double t = i * tts::synth_detail::kFrameMs;
         // 分段线性插值
@@ -151,6 +165,8 @@ int main(int argc, char** argv) {
             hz *= std::pow(2.0, depth * std::sin(2 * M_PI * 5.5 * t / 1000.0) / 1200.0);
         }
         f0[i] = (float)hz;
+    }
+
     }
 
     tts::KlattSynth synth(44100.0f, tts::synth_detail::MakeKlattParams(vp));

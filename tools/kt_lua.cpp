@@ -143,8 +143,8 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     auto curve = g.autoPitch
                      ? vx::defaultPitchCurve(notes, totalSec)
                      : vx::renderPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs);
-    // 自然度：句内音高下倾 + 低频随机游走（人声永远在微抖）
-    {
+    // 拟人化：默认关（human=0），只有显式开启才加下倾与游走
+    if (g.humanity > 0.0) {
         double drift = 0.0;
         std::mt19937 rng(12345);
         std::normal_distribution<double> nd(0.0, 1.0);
