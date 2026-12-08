@@ -19,10 +19,13 @@ constexpr float kBc1 = 100.0f, kBc2 = 150.0f, kBc3 = 220.0f;  // consonants
 
 // The master phone table. See phonemes.h for the field meanings.
 // clang-format off
-const std::array<Phone, 56> kPhones = {{
+const std::array<Phone, 59> kPhones = {{
   // --- Vowels ---------------------------------------------------------------
   // ipa  cls                    src                  f1    f2    f3    b1    b2    b3   dur   fnp  fnz  fricCf  av   af   ah
   {"i",  PhoneClass::kVowel,     Source::kVoiced,    270, 2290, 3010, kBv1, kBv2, kBv3, 130,   0,   0,    0,  1.0f, 0,   0},
+  {"\u0275", PhoneClass::kVowel, Source::kVoiced,    400, 1500, 2350, kBv1, kBv2, kBv3, 130,   0,   0,    0,  1.0f, 0,   0}, // ɵ 粤语 oe
+  {"y",  PhoneClass::kVowel,     Source::kVoiced,    280, 1900, 2350, kBv1, kBv2, kBv3, 130,   0,   0,    0,  1.0f, 0,   0}, // 粤语 yu
+  {"\u0250", PhoneClass::kVowel, Source::kVoiced,    700, 1300, 2400, kBv1, kBv2, kBv3, 90,    0,   0,    0,  1.0f, 0,   0}, // ɐ 粤语 a
   {"\u026A", PhoneClass::kVowel, Source::kVoiced,    383, 2140, 2550, kBv1, kBv2, kBv3,  90,   0,   0,    0,  1.0f, 0,   0}, // ɪ
   {"e",  PhoneClass::kVowel,     Source::kVoiced,    460, 1990, 2530, kBv1, kBv2, kBv3, 120,   0,   0,    0,  1.0f, 0,   0},
   {"\u025B", PhoneClass::kVowel, Source::kVoiced,    528, 1784, 2480, kBv1, kBv2, kBv3, 110,   0,   0,    0,  1.0f, 0,   0}, // ɛ
@@ -80,20 +83,20 @@ const std::array<Phone, 56> kPhones = {{
   // 卷舌擦音 [ʂ]：sh
   {"\u0282", PhoneClass::kFricative, Source::kVoiceless, 300, 1600, 2100, kBc1, kBc2, kBc3, 150, 0, 0, 2700, 0.0f, 0.92f, 0},
   // 舌面擦音 [ɕ]：x
-  {"\u0255", PhoneClass::kFricative, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 140, 0, 0, 4200, 0.0f, 0.80f, 0},
+  {"\u0275", PhoneClass::kFricative, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 140, 0, 0, 4200, 0.0f, 0.80f, 0},
   // 卷舌近音 [ɻ]：r
   {"\u027B", PhoneClass::kApproximant, Source::kVoiced, 330, 1250, 1700, kBv1, kBv2, kBv3, 80, 0, 0, 0, 1.0f, 0, 0},
   // 卷舌塞擦音 [ʈʂ]：zh
   {"\u0288\u0282", PhoneClass::kStop, Source::kVoiceless, 300, 1600, 2100, kBc1, kBc2, kBc3, 90, 0, 0, 2900, 0.0f, 0.6f, 0.35f},
   // 舌面塞擦音 [tɕ]：j
-  {"t\u0255", PhoneClass::kStop, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 90, 0, 0, 4500, 0.0f, 0.55f, 0.35f},
+  {"t\u0275", PhoneClass::kStop, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 90, 0, 0, 4500, 0.0f, 0.55f, 0.35f},
   // --- 中文/日文补充 ---------------------------------------------------------
   {"p\u02B0", PhoneClass::kStop, Source::kVoiceless, 300,  800, 2200, kBc1, kBc2, kBc3, 90, 0, 0, 1200, 0.0f, 0.45f, 0.50f},
   {"t\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 1750, 2600, kBc1, kBc2, kBc3, 90, 0, 0, 3800, 0.0f, 0.55f, 0.50f},
   {"k\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 1900, 2400, kBc1, kBc2, kBc3, 90, 0, 0, 2200, 0.0f, 0.50f, 0.55f},
   {"ts\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 1700, 2600, kBc1, kBc2, kBc3, 100, 0, 0, 5344, 0.0f, 0.6f, 0.4f},
   {"\u0288\u0282\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 1600, 2100, kBc1, kBc2, kBc3, 100, 0, 0, 2700, 0.0f, 0.6f, 0.4f},
-  {"t\u0255\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 100, 0, 0, 4200, 0.0f, 0.6f, 0.4f},
+  {"t\u0275\u02B0", PhoneClass::kStop, Source::kVoiceless, 300, 2000, 2800, kBc1, kBc2, kBc3, 100, 0, 0, 4200, 0.0f, 0.6f, 0.4f},
   {"d\u0291", PhoneClass::kStop, Source::kVoiced, 300, 2000, 2800, kBc1, kBc2, kBc3, 90, 0, 0, 4200, 0.4f, 0.4f, 0.0f},
   {"\u0278", PhoneClass::kFricative, Source::kVoiceless, 300, 1400, 2200, kBc1, kBc2, kBc3, 110, 0, 0, 1800, 0.0f, 0.30f, 0.2f},
   {"\u00E7", PhoneClass::kFricative, Source::kVoiceless, 300, 2200, 3000, kBc1, kBc2, kBc3, 110, 0, 0, 3500, 0.0f, 0.45f, 0.15f},

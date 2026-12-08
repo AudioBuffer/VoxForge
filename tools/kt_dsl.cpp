@@ -9,6 +9,7 @@
 #include "pinyin_ipa.h"
 #include "voice.h"
 #include "g2p.h"
+#include "cantonese.h"
 #include "pitch_curve.h"
 #include "tts/config.h"
 #include "tts/klatt.h"
@@ -103,6 +104,14 @@ int main(int argc, char** argv) {
             const size_t q = field.find('/', p);
             const std::string part = field.substr(p, (q == std::string::npos ? field.size() : q) - p);
             if (!part.empty()) {
+                // 先试粤语 Jyutping（如 gwong / nei / deoi）
+                auto yue = vx::cantonese::toPhones(part);
+                if (!yue.empty()) {
+                    for (const auto& t : yue) phones.push_back(t);
+                    if (q == std::string::npos) break;
+                    p = q + 1;
+                    continue;
+                }
                 const std::string ipa = phonemeToIpa(part);
                 auto toks = g2p::TokenizeIpa(ipa);
                 if (toks.empty()) {
