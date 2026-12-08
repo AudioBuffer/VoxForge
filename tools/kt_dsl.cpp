@@ -94,8 +94,29 @@ int main(int argc, char** argv) {
 
     // 拼音素序列
     std::vector<std::string> phones;
-    for (const auto& l : proj.lyric)
-        for (const auto& t : g2p::TokenizeIpa(phonemeToIpa(l.phoneme))) phones.push_back(t);
+    // 音素自由组合：字段按 / 切成任意段，逐段转 IPA，不要求是「声母/韵母」
+    int unknown = 0;
+    for (const auto& l : proj.lyric) {
+        std::string field = l.phoneme;
+        size_t p = 0;
+        while (p <= field.size()) {
+            const size_t q = field.find('/', p);
+            const std::string part = field.substr(p, (q == std::string::npos ? field.size() : q) - p);
+            if (!part.empty()) {
+                const std::string ipa = phonemeToIpa(part);
+                auto toks = g2p::TokenizeIpa(ipa);
+                if (toks.empty()) {
+                    ++unknown;
+                    std::fprintf(stderr, "未知音素: %s\n", part.c_str());
+                }
+                for (const auto& t : toks) phones.push_back(t);
+            }
+            if (q == std::string::npos) break;
+            p = q + 1;
+        }
+    }
+    if (unknown)
+        std::fprintf(stderr, "共 %d 段未识别，已跳过（检查音素表或写法）\n", unknown);
     if (phones.empty()) {
         std::fprintf(stderr, "没有可用音素（检查音素字段格式，例如 h/ao）\n");
         return 1;
