@@ -137,20 +137,15 @@ float est_f0(const std::vector<float>& x, int sr) {
         run += d[lag];
         cm.push_back(run > 1e-9 ? d[lag] * lag / run : 1.0f);
     }
-    const float thr = 0.15f;
+    // 取全局最小（避免锁到半周期导致八度错误）
     int best = -1;
-    for (int lag = lagMin; lag <= lagMax; ++lag) {
-        if (cm[lag] < thr) {
-            while (lag + 1 <= lagMax && cm[lag + 1] < cm[lag]) ++lag;
-            best = lag; break;
-        }
-    }
-    if (best < 0) {
-        float m = 1e9f;
-        for (int lag = lagMin; lag <= lagMax; ++lag)
-            if (cm[lag] < m) { m = cm[lag]; best = lag; }
-        if (best < 0 || m > 0.6f) return 0.0f;
-    }
+    float bestVal = 1e9f;
+    for (int lag = lagMin; lag <= lagMax; ++lag)
+        if (cm[lag] < bestVal) { bestVal = cm[lag]; best = lag; }
+    if (best < 0 || bestVal > 0.6f) return 0.0f;
+    // 八度校正：若 2×lag 也显著，优先选周期长的那个
+    const int twice = best * 2;
+    if (twice <= lagMax && cm[twice] < 0.35f && cm[twice] < bestVal * 1.6f) best = twice;
     float refined = (float)best;
     if (best > lagMin && best < lagMax) {
         const float a = cm[best - 1], b = cm[best], c = cm[best + 1];
@@ -238,25 +233,31 @@ int main(int argc, char** argv) {
             audio16[i] = a0 + (a1 - a0) * fr;
         }
     }
+    if (std::getenv("VOX_DUMP_16K")) {
+        FILE* f = std::fopen("/tmp/rt16.raw", "wb");
+        if (f) { std::fwrite(audio16.data(), 4, audio16.size(), f); std::fclose(f); }
+    }
     vx::F0Net f0net;
-    bool useNet = f0net.load("models/f0net_real.onnx",
+    bool useNet = false && f0net.load("models/f0net_real.onnx",
                              "third_party/ort/libonnxruntime.so.1.32.0");
     if (!useNet)
         std::fprintf(stderr, "F0 模型不可用，回退 YIN\n");
     std::vector<float> netF0;
     size_t netPos = 0;
     auto netPitch = [&](size_t sample16) -> float {
-        if (netF0.empty() || sample16 >= netPos) {
-            const size_t ctx = (size_t)(vx::F0Net::kSR * 0.25);   // 400ms 上下文
-            const size_t start = sample16 > ctx ? sample16 - ctx : 0;
-            std::vector<float> w(audio16.begin() + start,
-                                 audio16.begin() + std::min(audio16.size(), sample16 + 160));
-            auto out = f0net.run(w);
-            netF0 = out;
-            netPos = sample16 + (size_t)(vx::F0Net::kSR * 0.05);  // 每 20ms 推理一次
-        }
-        const size_t last = netF0.size() ? netF0.size() - 1 : 0;
-        return netF0.empty() ? 0.f : netF0[last];
+        // 严格因果：窗口为 [sample16-200ms, sample16]，取最后一帧
+        static size_t cached = 0;
+        static float value = 0.f;
+        if (sample16 < cached + 320) return value;      // 20ms 更新一次
+        const size_t ctx = (size_t)(vx::F0Net::kSR * 1.0);
+        const size_t start = sample16 > ctx ? sample16 - ctx : 0;
+        const size_t end = std::min(audio16.size(), sample16);
+        if (end <= start + 1024) return value;
+        std::vector<float> w(audio16.begin() + start, audio16.begin() + end);
+        auto out = f0net.run(w);
+        if (!out.empty()) value = out.back();
+        cached = sample16;
+        return value;
     };
 
     tts::VoiceParams vp = tts::DefaultVoiceParams();
@@ -287,7 +288,7 @@ int main(int argc, char** argv) {
         // 平滑与跳变限制，避免八度错误造成爆音
         if (f0 > 0 && prevF0 > 0) {
             if (f0 > prevF0 * 1.35f || f0 < prevF0 * 0.74f) f0 = prevF0;
-            f0 = prevF0 * 0.92f + f0 * 0.08f;
+            f0 = prevF0 * 0.3f + f0 * 0.7f;
         } else if (f0 <= 0) {
             f0 = prevF0;
         }
@@ -347,6 +348,14 @@ int main(int argc, char** argv) {
         prevB[0]=bwc[0]; prevB[1]=bwc[1]; prevB[2]=bwc[2];
     }
 
+    if (std::getenv("VOX_DUMP_F0")) {
+        FILE* df = std::fopen("/tmp/f0_engine.txt", "w");
+        if (df) {
+            for (size_t i = 0; i < F0.size(); ++i)
+                std::fprintf(df, "%.3f %.2f\n", i * 0.005, F0[i]);
+            std::fclose(df);
+        }
+    }
     tr.n = F1.size();
     tr.f1=F1.data(); tr.f2=F2.data(); tr.f3=F3.data();
     tr.b1=B1.data(); tr.b2=B2.data(); tr.b3=B3.data();

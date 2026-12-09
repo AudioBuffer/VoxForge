@@ -98,6 +98,28 @@ public:
     }
 
     // 输入 16k 单声道样本（长度任意），输出每 10ms 一个 f0
+    // 训练时每段独立归一化；实时用滚动统计近似
+    void normalizeRolling(std::vector<float>& mel, size_t T) {
+        double mean = 0, var = 0;
+        for (size_t m = 0; m < (size_t)kMel; ++m)
+            for (size_t t = 0; t < T; ++t) mean += mel[m * T + t];
+        mean /= (double)kMel * T;
+        for (size_t m = 0; m < (size_t)kMel; ++m)
+            for (size_t t = 0; t < T; ++t) {
+                const double d = mel[m * T + t] - mean;
+                var += d * d;
+            }
+        var /= (double)kMel * T;
+        const float sd = (float)std::sqrt(var) + 1e-5f;
+        if (rollN_ == 0) { rollMean_ = (float)mean; rollVar_ = sd; }
+        else {
+            rollMean_ = rollMean_ * 0.98f + (float)mean * 0.02f;
+            rollVar_ = rollVar_ * 0.98f + sd * 0.02f;
+        }
+        rollN_++;
+        for (float& v : mel) v = (v - rollMean_) / rollVar_;
+    }
+
     std::vector<float> run(const std::vector<float>& x16k) {
         std::vector<float> melFlat;
         const int T = (int)((x16k.size() - kWin) / kHop) + 1;
@@ -119,14 +141,7 @@ public:
                 melFlat[(size_t)m * T + t] = std::log(std::max(1e-10f, s));
             }
         }
-        // 逐条归一化（与训练一致：全条均值方差）
-        double mean = 0, var = 0;
-        for (float v : melFlat) mean += v;
-        mean /= melFlat.size();
-        for (float v : melFlat) var += (v - mean) * (v - mean);
-        var /= melFlat.size();
-        const float sd = (float)std::sqrt(var) + 1e-5f;
-        for (float& v : melFlat) v = (float)((v - mean) / sd);
+        normalizeRolling(melFlat, (size_t)T);
 
         std::vector<int64_t> shape{1, kMel, T};
         OrtMemoryInfo* mi = nullptr;
@@ -196,6 +211,8 @@ private:
     char* outName_ = nullptr;
     Fft fft_;
     std::vector<float> melMat_;
+    float rollMean_ = 0.f, rollVar_ = 1.f;
+    size_t rollN_ = 0;
     std::vector<float> binHz_;
 };
 
