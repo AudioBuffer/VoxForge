@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "voice.h"
+#include "f0net.h"
 #include "wav.h"
 #include "tts/config.h"
 #include "tts/synth_internal.h"
@@ -223,6 +224,41 @@ int main(int argc, char** argv) {
         sr = kSR;
     }
 
+    // 16k 分析副本
+    std::vector<float> audio16;
+    {
+        const double r = 16000.0 / kSR;
+        audio16.resize((size_t)(audio.size() * r));
+        for (size_t i = 0; i < audio16.size(); ++i) {
+            const double t = i / r;
+            const size_t i0 = (size_t)t;
+            const float fr = (float)(t - i0);
+            const float a0 = i0 < audio.size() ? audio[i0] : 0.f;
+            const float a1 = i0 + 1 < audio.size() ? audio[i0 + 1] : 0.f;
+            audio16[i] = a0 + (a1 - a0) * fr;
+        }
+    }
+    vx::F0Net f0net;
+    bool useNet = f0net.load("models/f0net_real.onnx",
+                             "third_party/ort/libonnxruntime.so.1.32.0");
+    if (!useNet)
+        std::fprintf(stderr, "F0 模型不可用，回退 YIN\n");
+    std::vector<float> netF0;
+    size_t netPos = 0;
+    auto netPitch = [&](size_t sample16) -> float {
+        if (netF0.empty() || sample16 >= netPos) {
+            const size_t ctx = (size_t)(vx::F0Net::kSR * 0.25);   // 400ms 上下文
+            const size_t start = sample16 > ctx ? sample16 - ctx : 0;
+            std::vector<float> w(audio16.begin() + start,
+                                 audio16.begin() + std::min(audio16.size(), sample16 + 160));
+            auto out = f0net.run(w);
+            netF0 = out;
+            netPos = sample16 + (size_t)(vx::F0Net::kSR * 0.05);  // 每 20ms 推理一次
+        }
+        const size_t last = netF0.size() ? netF0.size() - 1 : 0;
+        return netF0.empty() ? 0.f : netF0[last];
+    };
+
     tts::VoiceParams vp = tts::DefaultVoiceParams();
     vx::applyVoice(vx::voiceByName(voice), vp);
     vp.f0_scale = 1.0f;
@@ -247,7 +283,7 @@ int main(int argc, char** argv) {
         const int start = std::max(0, b * kBlockN + kBlockN - kWin);
         const int len = std::min(kWin, b * kBlockN + kBlockN - start);
         x.assign(audio.begin() + start, audio.begin() + start + len);
-        float f0 = est_f0(x, kSR);
+        float f0 = useNet ? netPitch((size_t)(b * kBlockN * 16000 / kSR)) : est_f0(x, kSR);
         // 平滑与跳变限制，避免八度错误造成爆音
         if (f0 > 0 && prevF0 > 0) {
             if (f0 > prevF0 * 1.35f || f0 < prevF0 * 0.74f) f0 = prevF0;
@@ -296,9 +332,10 @@ int main(int argc, char** argv) {
             F1.push_back(lerp(prevF[0], f[0], t));
             F2.push_back(lerp(prevF[1], f[1], t));
             F3.push_back(lerp(prevF[2], f[2], t));
-            B1.push_back(80.f);
-            B2.push_back(110.f);
-            B3.push_back(160.f);
+            // 用极点求出的真实带宽（略放宽，减少 ringing）
+            B1.push_back(std::clamp(bwc[0] * 1.25f, 60.f, 260.f));
+            B2.push_back(std::clamp(bwc[1] * 1.25f, 80.f, 320.f));
+            B3.push_back(std::clamp(bwc[2] * 1.25f, 100.f, 400.f));
             AV.push_back(std::clamp(0.15f + eNorm * 0.85f, 0.1f, 1.f));
             AH.push_back(std::clamp(eNorm * 0.01f, 0.f, 0.05f));   // 气声随能量，帧间线性插值
             F0.push_back(f0);
