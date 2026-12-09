@@ -222,7 +222,14 @@ void KlattSynth::RenderFrame(const SynthFrame& cur, const SynthFrame& nxt,
     // this is cheap relative to the rest of the synth; on the desktop it's
     // free. Keeping it per-sample avoids stair-stepping artifacts.
     const float bwv = bw_scale * p_.bw_voice_scale;
-    r1_.SetParams(f1, b1 * bwv, sample_rate_);
+    // 高音区共振峰调谐：F1 跟着基频走（歌手唱高音时会自动调整），
+    // 同时放宽 B1，避免固定共振峰被强谐波“夹”出挤压感。
+    float f1t = f1, b1t = b1 * bwv;
+    if (f0 > f1) {                 // 仅在基频高于 F1 时才调谐
+      f1t = f0 * 1.02f;
+      b1t *= 1.20f;
+    }
+    r1_.SetParams(f1t, b1t, sample_rate_);
     r2_.SetParams(f2, b2 * bwv, sample_rate_);
     r3_.SetParams(f3, b3 * bwv, sample_rate_);
     r4_.SetParams(p_.f4, p_.b4 * p_.bw_voice_scale, sample_rate_);

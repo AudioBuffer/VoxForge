@@ -52,7 +52,9 @@ struct State {
     bool tiltSet = false;    // 只有 synth.set 显式给了才覆盖声线预设
     bool openSet = false;
     double humanity = 0.0;
-    double power = -1.0;   // 拟人化默认关
+    double power = -1.0;
+    double f0scale = -1.0;
+    double vstretch = 1.55, cstretch = 0.72;   // 拟人化默认关
     double air = 0.0;
     bool autoPitch = false;
     std::vector<float> pcm;          // 输出混音缓冲
@@ -99,6 +101,7 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     if (g.tiltSet) vp.source_tilt_db = (float)g.tilt;
     if (g.openSet) vp.glottal_open = (float)g.open;
     if (g.power >= 0.0) vp.power = (float)g.power;
+    if (g.f0scale > 0.0) vp.f0_scale = (float)g.f0scale;
     // 介于引擎默认与旧值之间：既要连贯，又不能糊掉辅音
     vp.formant_smooth_ms = 26.0f;
     vp.av_smooth_ms = 9.0f;
@@ -135,8 +138,8 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     // 唱腔连奏：元音拉长，辅音收短，避免一个字一个字往外蹦
     for (auto& sg : segs) {
         if (sg.is_silence) continue;
-        if (sg.is_vowel) sg.dur_ms *= 1.55f;
-        else sg.dur_ms *= 0.72f;
+        if (sg.is_vowel) sg.dur_ms *= (float)g.vstretch;
+        else sg.dur_ms *= (float)g.cstretch;
     }
     const double totalSec = durMs / 1000.0 * (double)syls.size();
     float natural = 0.0f;
@@ -228,6 +231,9 @@ int l_set(lua_State* L) {
     num("human", g.humanity);
     num("air", g.air);
     num("power", g.power);
+    num("f0scale", g.f0scale);
+    num("vstretch", g.vstretch);
+    num("cstretch", g.cstretch);
     lua_getfield(L, 1, "auto");
     if (lua_isboolean(L, -1)) g.autoPitch = lua_toboolean(L, -1) != 0;
     lua_pop(L, 1);
