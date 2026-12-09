@@ -44,30 +44,76 @@ void lpc_from_autocorr(const std::vector<double>& r, std::vector<double>& a) {
     }
 }
 
+// Bairstow 求多项式复根：A(z)=z^p + a1 z^(p-1)+...+ap
 void formants_from_lpc(const std::vector<double>& a, float outF[kNFormant], float outB[kNFormant]) {
-    const int nb = 512;
-    std::vector<float> mag(nb);
-    for (int i = 0; i < nb; ++i) {
-        const double w = M_PI * i / (nb - 1);
-        double re = 1.0, im = 0.0;
-        for (int k = 1; k < (int)a.size(); ++k) {
-            re += a[k] * std::cos(-w * k);
-            im += a[k] * std::sin(-w * k);
+    const int p = (int)a.size() - 1;
+    std::vector<double> c(p + 1);
+    c[0] = 1.0;
+    for (int i = 1; i <= p; ++i) c[i] = a[i];
+
+    std::vector<std::pair<double,double>> roots;
+    int deg = p;
+    std::vector<double> b(p + 1);
+    for (int iter = 0; iter < p / 2; ++iter) {
+        if (deg < 2) break;
+        double u = 0.0, v = 0.0;
+        double du = 1.0, dv = 1.0;
+        for (int it = 0; it < 200; ++it) {
+            // 综合除法求 b 与误差
+            b[0] = c[0];
+            if (deg > 0) b[1] = c[1] + u * b[0];
+            for (int i = 2; i <= deg; ++i) b[i] = c[i] + u * b[i-1] + v * b[i-2];
+            const double r0 = b[deg], r1 = b[deg-1] + u * b[deg];
+            // 偏导
+            double d0 = 0, d1 = 0;
+            std::vector<double> e(deg + 1, 0.0);
+            e[0] = 0; e[1] = 1;
+            for (int i = 2; i <= deg; ++i) e[i] = b[i-1] + u * e[i-1] + v * e[i-2];
+            const double q0 = e[deg-1] + u * e[deg];
+            const double q1 = e[deg];
+            (void)q0; (void)q1;
+            // 由 Newton 解 du,dv（估计雅可比）
+            const double j11 = b[deg-1] + u * e[deg-1];
+            const double j12 = e[deg-1];
+            const double j21 = b[deg-2] + u * j11 + v * e[deg-2];
+            const double j22 = j11;
+            const double det = j11 * j22 - j12 * j21;
+            if (std::fabs(det) < 1e-18) break;
+            du = (r0 * j22 - r1 * j12) / det;
+            dv = (r1 * j11 - r0 * j21) / det;
+            u -= du; v -= dv;
+            if (std::fabs(du) + std::fabs(dv) < 1e-10) break;
         }
-        mag[i] = 1.0f / std::max(1e-9, std::sqrt(re * re + im * im));
-    }
-    int found = 0;
-    const double fmax = kSR * 0.5;
-    for (int i = 2; i < nb - 2 && found < kNFormant; ++i) {
-        const double f = fmax * i / (nb - 1);
-        if (f < 90) continue;
-        if (mag[i] > mag[i - 1] && mag[i] >= mag[i + 1] && mag[i] > 0.02f) {
-            outF[found] = (float)f;
-            outB[found] = 80.0f + 0.06f * (float)f;   // 带宽随频率放宽
-            ++found;
+        const double disc = u * u - 4.0 * v;
+        if (disc >= 0) {
+            const double s1 = (-u + std::sqrt(disc)) / 2, s2 = (-u - std::sqrt(disc)) / 2;
+            roots.push_back({s1, 0.0}); roots.push_back({s2, 0.0});
+        } else {
+            roots.push_back({-u / 2, std::sqrt(-disc) / 2});
+            roots.push_back({-u / 2, -std::sqrt(-disc) / 2});
         }
+        // 降次：c 除以 z^2 + u z + v
+        std::vector<double> nc(deg - 1, 0.0);
+        nc[0] = c[0];
+        if (deg - 1 > 0) nc[1] = c[1] + u * nc[0];
+        for (int i = 2; i <= deg - 2; ++i) nc[i] = c[i] + u * nc[i-1] + v * nc[i-2];
+        c = nc;
+        deg -= 2;
     }
-    for (int k = found; k < kNFormant; ++k) { outF[k] = 0; outB[k] = 0; }
+    std::vector<std::pair<float,float>> fv;
+    for (auto& r : roots) {
+        if (r.second <= 0) continue;
+        const double mag = std::sqrt(r.first * r.first + r.second * r.second);
+        if (mag < 1e-6 || mag > 1.5) continue;
+        const double f = std::atan2(r.second, r.first) * kSR / (2.0 * M_PI);
+        const double bw = -std::log(mag) * kSR / M_PI;
+        if (f > 90 && f < kSR * 0.5 - 200 && bw > 20 && bw < 900) fv.push_back({(float)f, (float)bw});
+    }
+    std::sort(fv.begin(), fv.end());
+    for (int k = 0; k < kNFormant; ++k) {
+        if (k < (int)fv.size()) { outF[k] = fv[k].first; outB[k] = fv[k].second; }
+        else { outF[k] = 0; outB[k] = 0; }
+    }
 }
 
 // --- YIN 基频估计 ---
@@ -152,6 +198,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "用法: kt_vc_rt <in.wav|-> <out.wav|-> <voice> <bF1> <bF2> <bF3> [block_ms]\n");
         return 2;
     }
+    const int trimMs = argc > 7 ? std::atoi(argv[7]) : 0;   // 掐头去尾毫秒
+    const int trimN = kSR * trimMs / 1000;
     const std::string voice = argv[3];
     const float bF[kNFormant] = {
         (float)std::atof(argv[4]), (float)std::atof(argv[5]), (float)std::atof(argv[6]),
@@ -203,7 +251,7 @@ int main(int argc, char** argv) {
         // 平滑与跳变限制，避免八度错误造成爆音
         if (f0 > 0 && prevF0 > 0) {
             if (f0 > prevF0 * 1.35f || f0 < prevF0 * 0.74f) f0 = prevF0;
-            f0 = prevF0 * 0.6f + f0 * 0.4f;
+            f0 = prevF0 * 0.92f + f0 * 0.08f;
         } else if (f0 <= 0) {
             f0 = prevF0;
         }
@@ -221,9 +269,8 @@ int main(int argc, char** argv) {
         double e = 0; for (float v : x) e += v * v;
         e = std::sqrt(e / std::max(1, (int)x.size()));
         static float eSmooth = 0.f;
-        eSmooth = eSmooth < 1e-6f ? (float)e : eSmooth * 0.85f + (float)e * 0.15f;
-        runPeak = std::max(runPeak * 0.999f, eSmooth);
-        const float eNorm = runPeak > 1e-6f ? eSmooth / runPeak : 0.f;
+        eSmooth = eSmooth < 1e-6f ? (float)e : eSmooth * 0.7f + (float)e * 0.3f;
+        const float eNorm = std::min(1.0f, eSmooth * 25.0f);   // 与离线一致，不用 AGC
 
         // 引擎表 + 输入偏移（滑动均值做中性声道）
         for (int k = 0; k < 5; ++k) {
@@ -239,7 +286,7 @@ int main(int argc, char** argv) {
         tf[1] = std::clamp(tf[1], 700.f, 2900.f);
         tf[2] = std::clamp(tf[2], 1600.f, 4000.f);
         for (int k = 0; k < 3; ++k) {
-            smoothF[k] = smoothF[k] < 1 ? tf[k] : smoothF[k] * 0.6f + tf[k] * 0.4f;
+            smoothF[k] = smoothF[k] < 1 ? tf[k] : smoothF[k] * 0.90f + tf[k] * 0.10f;
             f[k] = smoothF[k];
         }
         // 线性插值：块内两帧
@@ -249,11 +296,11 @@ int main(int argc, char** argv) {
             F1.push_back(lerp(prevF[0], f[0], t));
             F2.push_back(lerp(prevF[1], f[1], t));
             F3.push_back(lerp(prevF[2], f[2], t));
-            B1.push_back(lerp(prevB[0], bwc[0], t));
-            B2.push_back(lerp(prevB[1], bwc[1], t));
-            B3.push_back(lerp(prevB[2], bwc[2], t));
+            B1.push_back(80.f);
+            B2.push_back(110.f);
+            B3.push_back(160.f);
             AV.push_back(std::clamp(0.15f + eNorm * 0.85f, 0.1f, 1.f));
-            AH.push_back(std::clamp(eNorm * 0.10f, 0.f, 0.35f));   // 气声随能量，帧间线性插值
+            AH.push_back(std::clamp(eNorm * 0.01f, 0.f, 0.05f));   // 气声随能量，帧间线性插值
             F0.push_back(f0);
             AF.push_back(0.f); NAS.push_back(0.f); FNP.push_back(0.f);
             FNZ.push_back(0.f); FRIC.push_back(0.f); ACC.push_back(0.f);
@@ -279,12 +326,18 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "[dbg] 帧 %zu  有声 %d  平均av %.3f  平均f0 %.1f\n",
                      tr.n, voiced, sumAv / std::max<size_t>(1, tr.n), sumF0 / std::max<size_t>(1, tr.n));
     }
-    std::vector<float> buf(kFrameN);
+    std::vector<float> buf((size_t)kFrameN);
+    const int bridge = 0;
+    float lastSample = 0.0f;
+    const size_t total = tr.n * (size_t)kFrameN;
+    pcm.assign(total, 0.0f);
     for (size_t i = 0; i < tr.n; ++i) {
         auto cur = tts::synth_detail::FrameAt(tr, i);
         auto nxt = tts::synth_detail::FrameAt(tr, std::min(tr.n - 1, i + 1));
         synth.RenderFrame(cur, nxt, kFrameN, buf.data());
-        pcm.insert(pcm.end(), buf.begin(), buf.end());
+        const size_t off = i * (size_t)kFrameN;
+        for (int k = 0; k < kFrameN; ++k)
+            pcm[off + (size_t)k] = buf[(size_t)k];
     }
     double rms = 0; for (float v : pcm) rms += (double)v * v;
     rms = std::sqrt(rms / std::max<size_t>(1, pcm.size()));
