@@ -97,9 +97,8 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     vx::applyVoice(vx::voiceByName(g.voice), vp);
     if (g.tiltSet) vp.source_tilt_db = (float)g.tilt;
     if (g.openSet) vp.glottal_open = (float)g.open;
-    vp.formant_smooth_ms = 32.0f;
-    vp.av_smooth_ms = 12.0f;
-    vp.af_release_ms = 14.0f;
+    // 保留引擎默认平滑：更长会糊掉辅音
+    (void)0;
 
     std::vector<std::string> phones;
     for (const auto& s : syls)
