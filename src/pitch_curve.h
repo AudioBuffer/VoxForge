@@ -115,7 +115,8 @@ inline std::vector<float> autoPitchCurve(const std::vector<PitchNote>& notes,
     for (size_t i = 0; i < tuned.size(); ++i) {
         auto& n = tuned[i];
         n.vibratoCents = 0.0;
-        n.humanity = 0.0;          // 走直线插值，无过冲
+        // 微弧 + 轻微过冲：0.3 半音左右，避免纯直线
+        n.humanity = 0.35;
         n.bendStartCents = 0.0;
         n.bendEndCents = 0.0;
         if (i == 0) {
@@ -124,6 +125,8 @@ inline std::vector<float> autoPitchCurve(const std::vector<PitchNote>& notes,
             const double a = tuned[i - 1].hz, b = n.hz;
             const double ratio = (a > 1.0 && b > 1.0) ? std::fabs(std::log2(b / a)) : 0.0;
             n.portamentoMs = std::clamp(30.0 + 60.0 * ratio, 30.0, 90.0);
+            // 过冲幅度：约 0.25 半音
+            n.overshootHz = 0.015 * std::max(a, b);
         }
     }
     // 句尾下滑：最后一个音加 -2% 的 bend

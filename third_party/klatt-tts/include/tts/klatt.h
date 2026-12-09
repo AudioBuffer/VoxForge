@@ -104,6 +104,7 @@ struct KlattParams {
   float bw_voice_scale = 1.0f;
   float hf_boost_db = 0.0f;
   float hf_track = 1.0f;
+  float power = 0.5f;
   float drive = 0.0f;         // F7-F10 跟随 F3/F4 的程度（0=固定）      // >3kHz 搁架提升   // 声线级带宽缩放
 };
 

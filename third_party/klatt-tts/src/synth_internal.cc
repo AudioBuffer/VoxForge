@@ -380,6 +380,15 @@ KlattParams MakeKlattParams(const VoiceParams& vp) {
   kp.bw_voice_scale = vp.bw_scale;
   kp.hf_boost_db = vp.hf_boost_db;
   kp.hf_track = vp.hf_track;
+  kp.power = vp.power;
+  {
+    // 力度联动：越用力 → 越亮、越闭合、气声越多、越响
+    const float pw = std::clamp(vp.power, 0.0f, 1.0f);
+    kp.tilt_db = vp.source_tilt_db - 6.0f * pw + 3.0f;
+    kp.glottal_open = std::clamp(vp.glottal_open - 0.25f * pw, 0.2f, 0.65f);
+    kp.breath = vp.breath * (1.0f + 2.0f * pw);
+    kp.voice_gain = 18.0f * (1.0f + 0.20f * pw);
+  }
   kp.drive = vp.drive;
   kp.b7 = vp.b7; kp.b8 = vp.b8; kp.b9 = vp.b9; kp.b10 = vp.b10;
   kp.b6 = vp.b6;

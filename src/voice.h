@@ -26,14 +26,15 @@ struct VoicePreset {
     float f6Scale = 1.0f;      // F6 乘法缩放（高频泛音位置）
     float f7Scale = 1.0f;      // F7 乘法缩放
     float lfRd = 0.0f;
+    float power = 0.5f;     // 力度 0 弱声 .. 1 嘶吼
     float drive = 0.0f;      // 0 正常 .. 1 嘶吼         // LF 声门形状（0 = 用默认 0.5，越小越亮）
 };
 
 inline const VoicePreset& voiceByName(const std::string& n) {
-    static const VoicePreset kMale{"male", 0.58f, 1.06f, 0.05f, 3.5f, 110.0f, 1.10f, 0.0f, 1.00f, 1.00f, 0.0f};
-    static const VoicePreset kFemale{"female", 1.62f, 1.20f, 0.12f, 6.0f, 210.0f, 1.30f, 0.0f, 1.06f, 1.08f, 0.0f};
-    static const VoicePreset kChild{"child", 1.00f, 1.24f, 0.10f, 7.0f, 240.0f, 1.28f, 0.0f, 1.00f, 1.04f, 0.0f};
-    static const VoicePreset kNeutral{"neutral", 1.0f, 1.0f, 0.02f, 6.0f, 118.0f, 1.00f, 0.0f, 1.00f, 1.00f, 0.0f};
+    static const VoicePreset kMale{"male", 0.58f, 1.06f, 0.05f, 3.5f, 110.0f, 1.10f, 0.0f, 1.00f, 1.00f, 0.0f, 0.55f};
+    static const VoicePreset kFemale{"female", 1.62f, 1.20f, 0.12f, 6.0f, 210.0f, 1.30f, 0.0f, 1.06f, 1.08f, 0.0f, 0.45f};
+    static const VoicePreset kChild{"child", 1.00f, 1.24f, 0.10f, 7.0f, 240.0f, 1.28f, 0.0f, 1.00f, 1.04f, 0.0f, 0.50f};
+    static const VoicePreset kNeutral{"neutral", 1.0f, 1.0f, 0.02f, 6.0f, 118.0f, 1.00f, 0.0f, 1.00f, 1.00f, 0.0f, 0.50f};
     if (n == "male") return kMale;
     if (n == "female") return kFemale;
     if (n == "child") return kChild;
@@ -48,6 +49,7 @@ inline void applyVoice(const VoicePreset& v, tts::VoiceParams& p) {
     p.hf_boost_db = v.hfBoostDb;
     if (v.lfRd > 0.0f) p.lf_rd = v.lfRd;
     p.drive = v.drive;
+    p.power = v.power;
     p.breath = v.breath;
     p.source_tilt_db = v.tiltDb;
     p.f0_start = v.f0Start;
