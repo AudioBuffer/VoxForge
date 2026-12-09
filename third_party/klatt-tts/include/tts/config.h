@@ -48,7 +48,7 @@ struct VoiceParams {
   // helps at higher sample rates; at 16 kHz it ships off (f6<=0).
   float f4 = 3500.0f, b4 = 250.0f;
   float f5 = 4500.0f, b5 = 300.0f;
-  float f6 = -1.0f, b6 = 500.0f;
+  float f6 = 5600.0f, b6 = 320.0f;
   // 扩展高频共振峰 F7..F10（0 表示关闭该级）
   float f7 = 6500.0f, b7 = 600.0f;
   float f8 = 7500.0f, b8 = 700.0f;
