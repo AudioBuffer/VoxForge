@@ -61,7 +61,7 @@ struct Resonator {
 // (kept as a small standalone struct so klatt.* doesn't depend on config.*).
 struct KlattParams {
   float voice_gain = 18.0f;
-  float fric_gain = 0.8f;
+  float fric_gain = 2.2f;
   float asp_gain = 0.30f;
   float fric_q = 2.2f;
   // Voice source. lf_rd selects the LF (Liljencrants-Fant) glottal-flow

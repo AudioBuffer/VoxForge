@@ -54,7 +54,7 @@ struct State {
     double humanity = 0.0;
     double power = -1.0;
     double f0scale = -1.0;
-    double vstretch = 1.55, cstretch = 0.72;   // 拟人化默认关
+    double vstretch = 1.55, cstretch = 0.72, afgain = 1.0;   // 拟人化默认关
     double air = 0.0;
     bool autoPitch = false;
     std::vector<float> pcm;          // 输出混音缓冲
@@ -160,6 +160,18 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     tr.fric_cf = fcf.data(); tr.accent = accent.data(); tr.f0 = f0.data();
     tr.major = major.data(); tr.n = nFrames;
     tts::synth_detail::FillParamTracks(segs, vp, scale, false, tr);
+    if (std::getenv("VOX_DBG")) {
+        float maf = 0, mav = 0; int nf = 0;
+        for (size_t i = 0; i < nFrames; ++i) {
+            maf = std::max(maf, tr.af[i]);
+            mav = std::max(mav, tr.av[i]);
+            if (tr.af[i] > 0.01f) ++nf;
+        }
+        std::fprintf(stderr, "[dbg] 帧 %zu  最大af %.3f  最大av %.3f  有摩擦帧 %d\n",
+                     nFrames, maf, mav, nf);
+    }
+    if (g.afgain != 1.0)
+        for (size_t i = 0; i < nFrames; ++i) tr.af[i] *= (float)g.afgain;
 
     std::vector<vx::PitchNote> notes;
     for (size_t i = 0; i < syls.size(); ++i) {
@@ -234,6 +246,7 @@ int l_set(lua_State* L) {
     num("f0scale", g.f0scale);
     num("vstretch", g.vstretch);
     num("cstretch", g.cstretch);
+    num("afgain", g.afgain);
     lua_getfield(L, 1, "auto");
     if (lua_isboolean(L, -1)) g.autoPitch = lua_toboolean(L, -1) != 0;
     lua_pop(L, 1);

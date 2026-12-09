@@ -24,7 +24,7 @@ namespace tts {
 struct VoiceParams {
   // --- Source gains (only ratios matter; output is peak-normalized) ---
   float voice_gain = 23.49f;
-  float fric_gain = 0.578f;
+  float fric_gain = 2.6f;
   float asp_gain = 0.295f;
   float fric_q = 1.269f;  // frication band-pass sharpness
 
