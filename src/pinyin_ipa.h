@@ -13,9 +13,9 @@ namespace vx {
 
 inline const std::map<std::string, std::string>& initialIpa() {
     static const std::map<std::string, std::string> m = {
-        {"b", "b"}, {"p", "p\u02B0"}, {"m", "m"}, {"f", "f"},
-        {"d", "d"}, {"t", "t\u02B0"}, {"n", "n"}, {"l", "l"},
-        {"g", "g"}, {"k", "k\u02B0"}, {"h", "h"},
+        {"b", "p"}, {"p", "p\u02B0"}, {"m", "m"}, {"f", "f"},
+        {"d", "t"}, {"t", "t\u02B0"}, {"n", "n"}, {"l", "l"},
+        {"g", "k"}, {"k", "k\u02B0"}, {"h", "h"},
         {"j", "t\u0255"}, {"q", "t\u0255\u02B0"}, {"x", "\u0255"},
         {"zh", "\u0288\u0282"}, {"ch", "\u0288\u0282\u02B0"}, {"sh", "\u0282"}, {"r", "\u027B"},
         {"z", "ts"}, {"c", "ts\u02B0"}, {"s", "s"},
