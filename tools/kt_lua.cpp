@@ -97,8 +97,15 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     vx::applyVoice(vx::voiceByName(g.voice), vp);
     if (g.tiltSet) vp.source_tilt_db = (float)g.tilt;
     if (g.openSet) vp.glottal_open = (float)g.open;
-    // 保留引擎默认平滑：更长会糊掉辅音
-    (void)0;
+    // 介于引擎默认与旧值之间：既要连贯，又不能糊掉辅音
+    vp.formant_smooth_ms = 26.0f;
+    vp.av_smooth_ms = 9.0f;
+    vp.af_release_ms = 11.0f;
+    // 唱的时候不留塞音闭合静音，音节之间要连起来
+    vp.stop_closure_voiced_ms = 20.0f;
+    vp.stop_closure_voiceless_ms = 18.0f;
+    vp.lead_ms = 15.0f;
+    vp.tail_ms = 25.0f;
 
     std::vector<std::string> phones;
     for (const auto& s : syls)
@@ -106,6 +113,12 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     if (phones.empty()) return {};
 
     auto segs = tts::synth_detail::BuildSegments(phones, vp);
+    // 唱腔连奏：元音拉长，辅音收短，避免一个字一个字往外蹦
+    for (auto& sg : segs) {
+        if (sg.is_silence) continue;
+        if (sg.is_vowel) sg.dur_ms *= 1.55f;
+        else sg.dur_ms *= 0.72f;
+    }
     const double totalSec = durMs / 1000.0 * (double)syls.size();
     float natural = 0.0f;
     for (const auto& s : segs) natural += s.dur_ms;
