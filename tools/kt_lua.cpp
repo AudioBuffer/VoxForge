@@ -108,8 +108,25 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     vp.tail_ms = 25.0f;
 
     std::vector<std::string> phones;
-    for (const auto& s : syls)
-        for (const auto& t : g2p::TokenizeIpa(vx::pinyinToIpa(s))) phones.push_back(t);
+    // 每次合成写一份临时诊断日志，下次自动覆盖
+    FILE* logf = std::fopen("/tmp/voxforge_last.log", "wb");
+    if (logf) std::fprintf(logf, "文本: %s\n\n", text.c_str());
+    for (const auto& s : syls) {
+        const std::string ipa = vx::pinyinToIpa(s);
+        auto toks = g2p::TokenizeIpa(ipa);
+        std::string miss;
+        for (const auto& t : toks) {
+            phones.push_back(t);
+            if (!tts::LookupPhone(t)) miss += " [" + t + "]缺";
+        }
+        if (logf)
+            std::fprintf(logf, "%-8s -> %-14s %s\n", s.c_str(), ipa.c_str(),
+                         miss.empty() ? "OK" : miss.c_str());
+    }
+    if (logf) {
+        std::fprintf(logf, "\n音素总数 %zu\n", phones.size());
+        std::fclose(logf);
+    }
     if (phones.empty()) return {};
 
     auto segs = tts::synth_detail::BuildSegments(phones, vp);
