@@ -5,15 +5,24 @@
 import sys, numpy as np, torch, soundfile as sf
 
 sys.path.insert(0, __file__.rsplit('/',1)[0])
-from pitch_train import F0Net, feats, BIN_CENTER, N_BINS, HOP, SR
+from pitch_train import F0Net as F0NetSyn, feats, HOP, SR
+from pitch_train_real import Net as F0NetReal
 
 def load():
+    import os
+    if os.path.exists("models/f0net_real.pt"):
+        ck = torch.load("models/f0net_real.pt", map_location="cpu", weights_only=False)
+        net = F0NetReal(); net.load_state_dict(ck["model"]); net.eval()
+        return net, ck, ck["bins"]
     ck = torch.load("models/f0net.pt", map_location="cpu", weights_only=False)
-    net = F0Net(); net.load_state_dict(ck["model"]); net.eval()
-    return net, ck.get("acc", 0)
+    net = F0NetSyn(); net.load_state_dict(ck["model"]); net.eval()
+    from pitch_train import BIN_CENTER
+    return net, ck, BIN_CENTER
 
 def extract(path):
-    net, acc = load()
+    net, ck, CENTER = load()
+    acc = ck.get("acc", 0)
+    N_BINS = len(CENTER)
     y, sr = sf.read(path, dtype="float32")
     if y.ndim > 1: y = y.mean(1)
     if sr != SR:
@@ -26,7 +35,7 @@ def extract(path):
             o = net(feats(seg).unsqueeze(0))
             b = o[..., :N_BINS].argmax(-1)[0].numpy()
             v = torch.sigmoid(o[..., N_BINS])[0].numpy() > 0.5
-            hz = BIN_CENTER[b]
+            hz = CENTER[b]
             for k, (h, vv) in enumerate(zip(hz, v)):
                 t = (i + k*HOP) / SR
                 outs.append((t, float(h) if vv else 0.0))
