@@ -143,7 +143,13 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
     auto curve = g.autoPitch
                      ? vx::defaultPitchCurve(notes, totalSec)
                      : vx::renderPitchCurve(notes, totalSec, tts::synth_detail::kFrameMs);
-    // 拟人化：默认关（human=0），只有显式开启才加下倾与游走
+    // 基础音高：始终写入曲线 × 声线缩放
+    {
+        const size_t n = std::min(nFrames, curve.size());
+        for (size_t i = 0; i < n; ++i) f0[i] = (float)(curve[i] * vp.f0_scale);
+        for (size_t i = n; i < nFrames; ++i) f0[i] = 220.0f * vp.f0_scale;
+    }
+    // 拟人化：默认关（human=0），开启后叠加下倾与随机游走
     if (g.humanity > 0.0) {
         double drift = 0.0;
         std::mt19937 rng(12345);
@@ -151,10 +157,9 @@ std::vector<float> renderPhrase(const std::string& text, double durMs, double gl
         const size_t n = std::min(nFrames, curve.size());
         for (size_t i = 0; i < n; ++i) {
             const double pos = n ? (double)i / (double)n : 0.0;
-            const double decl = -18.0 * pos;                 // 到句尾降 18 音分
-            drift = drift * 0.985 + nd(rng) * 0.015;         // 一阶低通随机
-            const double cents = decl + drift * 6.0;         // 约 ±6 音分
-            f0[i] = (float)(curve[i] * vp.f0_scale * std::pow(2.0, cents / 1200.0));
+            const double cents = -18.0 * pos + drift * 6.0;
+            drift = drift * 0.985 + nd(rng) * 0.015;
+            f0[i] = (float)(f0[i] * std::pow(2.0, cents / 1200.0));
         }
     }
 
