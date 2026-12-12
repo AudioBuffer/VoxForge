@@ -501,6 +501,30 @@ int main(int argc, char** argv) {
             }
             return std::system(line.c_str()) == 0 ? 0 : 1;
         }
+        if (cmd == "vc") {
+            // voxforge vc <in> <out> [male|female|child|neutral] [秒数]
+            if (argc < 4) {
+                std::fprintf(stderr,
+                             "用法: voxforge vc <in.wav> <out.wav> [voice] [seconds]\n"
+                             "      voice: male/female/child/neutral（默认 male）\n"
+                             "      速度约 2.2 倍实时，纯人声效果最好\n");
+                return 2;
+            }
+            std::string exe; char buf[4096];
+            const ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+            if (n > 0) { buf[n] = 0; exe = buf; }
+            const size_t slash = exe.find_last_of('/');
+            const std::string dir = slash == std::string::npos ? "." : exe.substr(0, slash);
+            std::string tool;
+            for (const std::string cand : {dir + "/vc_full.py", dir + "/tools/vc_full.py",
+                                           std::string("/root/workspace/VoxSynth/tools/vc_full.py")}) {
+                if (access(cand.c_str(), R_OK) == 0) { tool = cand; break; }
+            }
+            if (tool.empty()) { std::fprintf(stderr, "找不到 vc_full.py\n"); return 1; }
+            std::string line = "python3 '" + tool + "'";
+            for (int i = 2; i < argc; ++i) line += " '" + std::string(argv[i]) + "'";
+            return std::system(line.c_str()) == 0 ? 0 : 1;
+        }
         if (cmd == "version" || cmd == "--version") {
             std::printf("%s %s (%s, %s)\n", vx::kVoxName, vx::kVoxVersion,
                         vx::kVoxBuildHash, vx::kVoxBuildDate);
