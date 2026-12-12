@@ -19,13 +19,13 @@ def median_f0(y):
 
 def convert(y, target_f, pitch_steps, src_f=None):
     if abs(pitch_steps) > 0.01:
-        y = pitch_shift(y, pitch_steps, SR)
+        y = pitch_shift(y, pitch_steps, SR)      # 时域 WSOLA，避免相位声码器
     S = librosa.stft(y, n_fft=N_FFT, hop_length=HOP)
     mag = np.abs(S); ph = np.angle(S)
     freqs = librosa.fft_frequencies(sr=SR, n_fft=N_FFT)
     nyq = freqs[-1]
     if src_f is None:
-        src_f = measure_source(y)
+        src_f = measure_source(y)      # 变调之后的源共振峰
     src_pts = [0] + src_f + [src_f[2]*1.4, nyq]
     dst_pts = [min(x, nyq) for x in [0] + target_f + [target_f[2]*1.4, nyq]]
     out = np.zeros_like(mag)
@@ -72,28 +72,17 @@ def main():
 
     r = 2.0 ** (steps / 12.0)
     # 先按 1/r 预补偿目标，再变调：变调会把共振峰乘 r，正好落在目标上
-    # 闭环标定：最多两轮，把实测共振峰拉到目标
-    tgt_work = list(tgt)
-    out, s1 = convert(y, tgt_work, 0.0, s0)
-    # 阻尼校正，避免来回震荡
-    corr = [(tw / max(1.0, sm)) ** 0.7 for tw, sm in zip(tgt, s1)]
-    if max(abs(c - 1.0) for c in corr) > 0.05:
-        tgt_work = [tw * (c / c0) for tw, c0, c in
-                    zip(tgt_work, [1.0]*3, corr)]
-        out, s1 = convert(y, tgt_work, 0.0, s0)
+    out, s1 = convert(y, tgt, steps)
     import os
     if os.environ.get("VOX_DUMP_ENV"):
         sf.write("/tmp/env_stage.wav", out, SR)
-    if abs(steps) > 0.01:
-        out = librosa.effects.pitch_shift(out, sr=SR, n_steps=steps)
-        s1 = [f * r for f in s1]
+
     # 长度对齐，防止变调后长度漂移
     if len(out) < len(y):
         out = np.pad(out, (0, len(y)-len(out)))
     else:
         out = out[:len(y)]
-    rms = float(np.sqrt(np.mean(out.astype(np.float64)**2))) + 1e-9
-    out = np.clip(out * (0.12 / rms), -0.95, 0.95)
+    out = out / max(1e-6, np.abs(out).max()) * 0.9
     sf.write(dst, out.astype(np.float32), SR)
     print("输出 F1-F3 %.0f/%.0f/%.0f   F1/F0 %.2f" % (*s1, s1[0]/max(1.0, f0_tgt)))
 
