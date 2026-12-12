@@ -7,7 +7,7 @@ import sys, numpy as np, soundfile as sf, librosa
 from scipy.linalg import solve_toeplitz
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from vc_env2 import measure_source, TARGETS, lpc_env, warp_anchors
-from wsola import pitch_shift
+from wsola import pitch_shift  # 时域；若时间对齐异常可切回 librosa
 
 SR = 22050; N_FFT = 1024; HOP = 256
 
@@ -20,7 +20,7 @@ def median_f0(y):
 def convert(y, target_f, pitch_steps, src_f=None):
     if abs(pitch_steps) > 0.01:
         y = pitch_shift(y, pitch_steps, SR)
-    S = librosa.stft(y)
+    S = librosa.stft(y, n_fft=N_FFT, hop_length=HOP)
     mag = np.abs(S); ph = np.angle(S)
     freqs = librosa.fft_frequencies(sr=SR, n_fft=N_FFT)
     nyq = freqs[-1]
@@ -39,9 +39,12 @@ def convert(y, target_f, pitch_steps, src_f=None):
             out[:, t] = mag[:, t]; continue
         env2 = warp_anchors(env, freqs, src_pts, dst_pts)
         col = mag[:, t]/np.maximum(env, 1e-6)*env2
-        rin = np.sqrt(np.mean(mag[:, t]**2))+1e-9
-        rout = np.sqrt(np.mean(col**2))+1e-9
-        out[:, t] = col*(rin/rout)
+        rin = np.sqrt(np.mean(mag[:, t]**2))
+        if rin < 1e-3:                     # 静音/低能量帧直接透传，避免人为放噪声
+            out[:, t] = mag[:, t]
+            continue
+        rout = np.sqrt(np.mean(col**2))+1e-12
+        out[:, t] = col * (rin / rout)
     res = librosa.istft(out*np.exp(1j*ph), hop_length=HOP, length=len(y)).astype(np.float32)
     return res, measure_source(res)
 
@@ -72,15 +75,27 @@ def main():
     # 闭环标定：最多两轮，把实测共振峰拉到目标
     tgt_work = list(tgt)
     out, s1 = convert(y, tgt_work, 0.0, s0)
-    corr = [tw / max(1.0, sm) for tw, sm in zip(tgt, s1)]
+    # 阻尼校正，避免来回震荡
+    corr = [(tw / max(1.0, sm)) ** 0.7 for tw, sm in zip(tgt, s1)]
     if max(abs(c - 1.0) for c in corr) > 0.05:
-        tgt_work = [tw * c for tw, c in zip(tgt, corr)]
+        tgt_work = [tw * (c / c0) for tw, c0, c in
+                    zip(tgt_work, [1.0]*3, corr)]
         out, s1 = convert(y, tgt_work, 0.0, s0)
+    import os
+    if os.environ.get("VOX_DUMP_ENV"):
+        sf.write("/tmp/env_stage.wav", out, SR)
     if abs(steps) > 0.01:
-        out = pitch_shift(out, steps, SR)
+        out = librosa.effects.pitch_shift(out, sr=SR, n_steps=steps)
         s1 = [f * r for f in s1]
-    out = out/max(1e-6, np.abs(out).max())*0.9
+    # 长度对齐，防止变调后长度漂移
+    if len(out) < len(y):
+        out = np.pad(out, (0, len(y)-len(out)))
+    else:
+        out = out[:len(y)]
+    rms = float(np.sqrt(np.mean(out.astype(np.float64)**2))) + 1e-9
+    out = np.clip(out * (0.12 / rms), -0.95, 0.95)
     sf.write(dst, out.astype(np.float32), SR)
     print("输出 F1-F3 %.0f/%.0f/%.0f   F1/F0 %.2f" % (*s1, s1[0]/max(1.0, f0_tgt)))
 
-main()
+if __name__ == "__main__":
+    main()

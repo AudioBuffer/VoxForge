@@ -42,7 +42,7 @@ def pitch_shift(x, semitones, sr):
     """WSOLA + 重采样实现变调（保留时长）"""
     import librosa
     r = 2.0 ** (semitones / 12.0)
-    stretched = wsola(x, r)                 # 时长 ×r
+    stretched = wsola(x, 1.0 / r)           # 时长 ×r（wsola 参数是压缩率）
     target_len = len(x)
     idx = np.arange(target_len) * (len(stretched) / target_len)
     out = np.interp(idx, np.arange(len(stretched)), stretched)
