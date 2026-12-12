@@ -6,7 +6,7 @@
 import sys, numpy as np, soundfile as sf, librosa
 from scipy.linalg import solve_toeplitz
 sys.path.insert(0, __import__('os').path.dirname(__file__))
-from vc_env2 import measure_source, TARGETS, lpc_env, warp_anchors
+from vc_env2 import measure_source, TARGETS, lpc_env, warp_anchors, formants_from_a
 from wsola import pitch_shift  # 时域；若时间对齐异常可切回 librosa
 
 SR = 22050; N_FFT = 1024; HOP = 256
@@ -26,6 +26,25 @@ def convert(y, target_f, pitch_steps, src_f=None):
     nyq = freqs[-1]
     if src_f is None:
         src_f = measure_source(y)      # 变调之后的源共振峰
+    # 逐帧共振峰 + 中值滤波（抑制抖动），作为每帧锚点
+    from scipy.signal import medfilt
+    nF = mag.shape[1]
+    track = np.zeros((3, nF), np.float32)
+    for t in range(nF):
+        st = t * HOP
+        seg = np.zeros(N_FFT)
+        n = min(N_FFT, len(y) - st)
+        if n <= 0: continue
+        seg[:n] = y[st:st+n]
+        _, a = lpc_env(seg)
+        fm = formants_from_a(a) if a is not None else []
+        if len(fm) >= 3 and fm[0][0] < fm[1][0] < fm[2][0]:
+            for k in range(3):
+                track[k, t] = fm[k][0]
+        else:
+            track[:, t] = src_f
+    for k in range(3):
+        track[k] = medfilt(track[k], 31)
     src_pts = [0] + src_f + [src_f[2]*1.4, nyq]
     dst_pts = [min(x, nyq) for x in [0] + target_f + [target_f[2]*1.4, nyq]]
     out = np.zeros_like(mag)
@@ -37,7 +56,9 @@ def convert(y, target_f, pitch_steps, src_f=None):
         env, _ = lpc_env(seg)
         if env is None:
             out[:, t] = mag[:, t]; continue
-        env2 = warp_anchors(env, freqs, src_pts, dst_pts)
+        f = [track[0, t], track[1, t], track[2, t]]
+        sp = [0] + f + [min(f[2]*1.4, nyq), nyq] if f[0] < f[1] < f[2] else src_pts
+        env2 = warp_anchors(env, freqs, sp, dst_pts)
         col = mag[:, t]/np.maximum(env, 1e-6)*env2
         rin = np.sqrt(np.mean(mag[:, t]**2))
         if rin < 1e-3:                     # 静音/低能量帧直接透传，避免人为放噪声
