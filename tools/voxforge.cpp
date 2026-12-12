@@ -469,7 +469,44 @@ void drawSplash(const vx::SelfCheck& sc, int step, const char* what) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    (void)argc; (void)argv;
+    // 命令行子命令：转换 / 版本
+    if (argc >= 2) {
+        const std::string cmd = argv[1];
+        if (cmd == "vfs2vfsl" || cmd == "vfsl2vfs" || cmd == "convert") {
+            std::string exe;
+            char buf[4096];
+            const ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+            if (n > 0) { buf[n] = 0; exe = buf; }
+            const size_t slash = exe.find_last_of('/');
+            const std::string dir = slash == std::string::npos ? "." : exe.substr(0, slash);
+            std::string tool;
+            for (const std::string cand : {dir + "/bin/vfscvt", dir + "/../bin/vfscvt",
+                                           std::string("/root/workspace/VoxSynth/bin/vfscvt"),
+                                           std::string("/usr/local/bin/vfscvt")}) {
+                if (access(cand.c_str(), X_OK) == 0) { tool = cand; break; }
+            }
+            if (tool.empty()) {
+                std::fprintf(stderr, "找不到 vfscvt（请把 bin/vfscvt 放到 PATH）\n");
+                return 1;
+            }
+            std::string line = tool;
+            if (cmd == "convert") {
+                if (argc < 4) { std::fprintf(stderr, "用法: voxforge convert <in> <out.*> [-c|-v]\n"); return 2; }
+                const std::string in = argv[2];
+                line += " " + std::string(in.size() > 5 && in.substr(in.size() - 5) == ".vfsl" ? "vfsl2vfs " : "vfs2vfsl ");
+                for (int i = 2; i < argc; ++i) line += " '" + std::string(argv[i]) + "'";
+            } else {
+                line += " " + cmd;
+                for (int i = 2; i < argc; ++i) line += " '" + std::string(argv[i]) + "'";
+            }
+            return std::system(line.c_str()) == 0 ? 0 : 1;
+        }
+        if (cmd == "version" || cmd == "--version") {
+            std::printf("%s %s (%s, %s)\n", vx::kVoxName, vx::kVoxVersion,
+                        vx::kVoxBuildHash, vx::kVoxBuildDate);
+            return 0;
+        }
+    }
     vx::term::init();
     vx::term::hideCursor();
 
