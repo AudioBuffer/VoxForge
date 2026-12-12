@@ -1,49 +1,53 @@
-"""WSOLA 时域时间伸缩（无相位声码器，无第三方依赖）"""
+"""WSOLA 时域时间伸缩（归一化互相关对齐，避免叠音）"""
 import numpy as np
 
-def wsola(x, rate, frame=1024, hop=None, tol=256, win=None):
-    """把长度变为 len(x)/rate（rate>1 变短），音高不变"""
+def wsola(x, rate, frame=1024, hop=None, tol=384):
+    """时长变为 len(x)/rate，音高不变"""
     x = np.asarray(x, np.float32)
-    if hop is None: hop = frame // 2
-    if win is None: win = np.hanning(frame).astype(np.float32)
-    out_len = int(len(x) / rate) + frame
+    if hop is None: hop = frame // 4
+    win = np.hanning(frame).astype(np.float32)
+    out_len = int(len(x) / rate) + 2 * frame
     out = np.zeros(out_len, np.float32)
     wsum = np.zeros(out_len, np.float32)
-    pos = 0.0          # 分析位置（浮点）
-    prev_tail = None
+
+    pos = 0.0
+    prev_start = None
     for i in range(0, out_len - frame, hop):
-        base = int(round(pos))
-        if base + frame >= len(x):
+        ideal = int(round(pos))
+        if ideal + frame >= len(x):
             break
-        if prev_tail is None:
-            best = base
+        if prev_start is None:
+            best = ideal
         else:
-            # 在 ±tol 内找与上一帧尾部最相似的起点
-            lo = max(0, base - tol)
-            hi = min(len(x) - frame, base + tol)
-            if hi <= lo:
-                best = base
+            # 模板：上一次拼接点之后的自然延续
+            tpl = x[prev_start + hop: prev_start + hop + (frame - hop)]
+            if len(tpl) < hop:
+                best = ideal
             else:
-                cand = x[lo:hi]
-                # 互相关（用上一段尾部作为模板）
-                tpl = prev_tail
-                L = len(tpl)
-                scores = np.correlate(cand[:L + (hi - lo) - 1], tpl, mode='valid')
-                best = lo + int(np.argmax(scores[:max(1, hi - lo)]))
+                lo = max(0, ideal - tol)
+                hi = min(len(x) - len(tpl), ideal + tol)
+                if hi <= lo:
+                    best = ideal
+                else:
+                    cand = x[lo:hi + len(tpl)]
+                    # 归一化互相关
+                    num = np.correlate(cand, tpl, mode='valid')
+                    e = np.convolve(cand**2, np.ones(len(tpl)), mode='valid')
+                    denom = np.sqrt(np.maximum(e, 1e-9) * np.sum(tpl**2))
+                    ncc = num / np.maximum(denom, 1e-9)
+                    best = lo + int(np.argmax(ncc[:hi - lo]))
         seg = x[best:best + frame] * win
         out[i:i + frame] += seg
         wsum[i:i + frame] += win
-        prev_tail = x[best + hop: best + hop + (frame - hop)]
+        prev_start = best
         pos += hop * rate
     wsum[wsum < 1e-6] = 1.0
     return out / wsum
 
 def pitch_shift(x, semitones, sr):
-    """WSOLA + 重采样实现变调（保留时长）"""
-    import librosa
+    """WSOLA 伸缩 + 重采样，保持时长"""
     r = 2.0 ** (semitones / 12.0)
-    stretched = wsola(x, 1.0 / r)           # 时长 ×r（wsola 参数是压缩率）
-    target_len = len(x)
-    idx = np.arange(target_len) * (len(stretched) / target_len)
-    out = np.interp(idx, np.arange(len(stretched)), stretched)
-    return out.astype(np.float32)
+    stretched = wsola(x, 1.0 / r)
+    target = len(x)
+    idx = np.arange(target) * (len(stretched) / target)
+    return np.interp(idx, np.arange(len(stretched)), stretched).astype(np.float32)
