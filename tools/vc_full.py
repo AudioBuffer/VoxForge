@@ -3,7 +3,7 @@
 
 用法: vc_full.py in.wav out.wav male|female|child [seconds]
 """
-import sys, numpy as np, soundfile as sf, librosa
+import sys, os, numpy as np, soundfile as sf, librosa
 from scipy.linalg import solve_toeplitz
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from vc_env2 import measure_source, TARGETS, lpc_env, warp_anchors, formants_from_a
@@ -59,6 +59,13 @@ def convert(y, target_f, pitch_steps, src_f=None):
         f = [track[0, t], track[1, t], track[2, t]]
         sp = [0] + f + [min(f[2]*1.4, nyq), nyq] if f[0] < f[1] < f[2] else src_pts
         env2 = warp_anchors(env, freqs, sp, dst_pts)
+        # 合成目标声道包络：在目标共振峰处放谐振峰，带宽按比例缩放
+        tgt_env = np.ones_like(freqs)
+        for k in range(3):
+            bw = 90.0 + 60.0 * k
+            tgt_env += (3.0 / (1 + ((freqs - dst_pts[1 + k]) / (bw * 1.6)) ** 2))
+        mix = float(os.environ.get("VOX_MIX", "0.75"))
+        env2 = np.exp((1 - mix) * np.log(np.maximum(env2, 1e-9)) + mix * np.log(tgt_env))
         col = mag[:, t]/np.maximum(env, 1e-6)*env2
         rin = np.sqrt(np.mean(mag[:, t]**2))
         if rin < 1e-3:                     # 静音/低能量帧直接透传，避免人为放噪声
