@@ -247,6 +247,14 @@ int main(int argc, char** argv) {
     vp.f8  = 7500.f  * ratio[7] * fscale;
     vp.f9  = 8500.f  * ratio[8] * fscale;
     vp.f10 = 10000.f * ratio[9] * fscale;
+    // 钳制到 Nyquist 以下，并保证严格递增，避免谐振器发散
+    const float kMaxF = kSR * 0.42f;
+    float* hi[7] = {&vp.f4, &vp.f5, &vp.f6, &vp.f7, &vp.f8, &vp.f9, &vp.f10};
+    for (int i = 0; i < 7; ++i) {
+        float& f = *hi[i];
+        const float lo = i == 0 ? 2500.f : *hi[i-1] + 150.f;
+        f = std::clamp(f, lo, kMaxF);
+    }
 
     Ring inRing(1 << 16), outRing(1 << 16);
     std::vector<float> pcm;
