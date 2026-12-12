@@ -64,7 +64,7 @@ def convert(y, target_f, pitch_steps, src_f=None):
         for k in range(3):
             bw = 90.0 + 60.0 * k
             tgt_env += (3.0 / (1 + ((freqs - dst_pts[1 + k]) / (bw * 1.6)) ** 2))
-        mix = float(os.environ.get("VOX_MIX", "0.75"))
+        mix = float(os.environ.get("VOX_MIX", "0.0"))
         env2 = np.exp((1 - mix) * np.log(np.maximum(env2, 1e-9)) + mix * np.log(tgt_env))
         col = mag[:, t]/np.maximum(env, 1e-6)*env2
         rin = np.sqrt(np.mean(mag[:, t]**2))
