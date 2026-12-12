@@ -1,5 +1,31 @@
 # VoxForgeSynth 101 · 0.1.0-beta
 
+## 它能做什么
+
+| 功能 | 命令 |
+|---|---|
+| 终端编曲 | `voxforge` |
+| 文本合成歌声 | `kt_dsl song.dsl out.wav child` |
+| 变声（SVC） | `voxforge vc in.wav out.wav male` |
+| 格式转换 | `vfscvt vfs2vfsl a.vfs a.*` |
+| UTAU / OpenUtau 导入 | `python3 tools/ustx.py song.ustx song.dsl` |
+
+引擎参数：10 级级联共振峰、59 音素（含粤语）、95 倍实时。
+
+## 安装
+
+```bash
+git clone https://github.com/AudioBuffer/VoxForge.git
+cd VoxForge && git checkout clean
+./voxforge
+```
+
+## 许可
+
+MIT（前端/工具）；引擎后端若含 AGPL 组件，按 AGPL-3.0 单独分发。
+
+
+
 终端里的歌声合成工作台。单文件运行，无需安装依赖。
 
 ```bash
