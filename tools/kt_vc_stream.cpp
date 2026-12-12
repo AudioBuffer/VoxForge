@@ -267,14 +267,42 @@ int main(int argc, char** argv) {
             double e = 0; for (float v : frame) e += v*v;
             e = std::sqrt(e / frame.size());
 
+            // 按输入共振峰形状匹配最接近的元音，用元音表做基准
+            static const float kVow[7][3] = {
+                {270, 2290, 3010},  // i
+                {460, 1990, 2530},  // e
+                {747,  994, 2440},  // a
+                {570,  840, 2410},  // o
+                {300,  870, 2240},  // u
+                {528, 1784, 2480},  // ɛ
+                {500, 1500, 2500},  // ə
+            };
             float tf[3];
+            if (ff[0] > 100 && ff[1] > 100 && ff[2] > 100) {
+                const float r2 = std::log(ff[1] / ff[0]);
+                const float r3 = std::log(ff[2] / ff[1]);
+                int best = 0; float bc = 1e9f;
+                for (int v = 0; v < 7; ++v) {
+                    const float c = std::fabs(r2 - std::log(kVow[v][1]/kVow[v][0])) +
+                                    std::fabs(r3 - std::log(kVow[v][2]/kVow[v][1]));
+                    if (c < bc) { bc = c; best = v; }
+                }
+                for (int k = 0; k < 3; ++k) {
+                    // 基准取内置元音表，偏移量由输入共振峰相对其均值的比例决定
+                    const float base = kVow[best][k];
+                    const float gender = bF[k] / (k == 0 ? 500.f : (k == 1 ? 1500.f : 2500.f));
+                    if (ff[k] > 100) meanF[k] = meanF[k] < 1 ? ff[k] : meanF[k]*0.995f + ff[k]*0.005f;
+                    const float ratio = (ff[k] > 100 && meanF[k] > 1)
+                                            ? std::clamp(ff[k] / meanF[k], 0.8f, 1.25f) : 1.f;
+                    tf[k] = base * gender * ratio;
+                }
+            } else {
+                for (int k = 0; k < 3; ++k) tf[k] = bF[k];
+            }
             for (int k = 0; k < 3; ++k) {
-                const float val = ff[k] > 100 ? ff[k] : 0.f;
-                if (val > 0) meanF[k] = meanF[k] < 1 ? val : meanF[k]*0.995f + val*0.005f;
-                const float ratio = (val > 100 && meanF[k] > 1) ? std::clamp(val/meanF[k], 0.55f, 1.8f) : 1.f;
-                tf[k] = std::clamp(bF[k]*ratio, k == 0 ? 220.f : (k == 1 ? 700.f : 1600.f),
+                tf[k] = std::clamp(tf[k], k == 0 ? 220.f : (k == 1 ? 700.f : 1600.f),
                                    k == 0 ? 1100.f : (k == 1 ? 2900.f : 4000.f));
-                smoothF[k] = smoothF[k] < 1 ? tf[k] : smoothF[k]*0.9f + tf[k]*0.1f;
+                smoothF[k] = smoothF[k] < 1 ? tf[k] : smoothF[k]*0.85f + tf[k]*0.15f;
             }
             const float av = std::clamp((float)e * 25.f, 0.f, 1.f);
 
