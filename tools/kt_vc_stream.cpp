@@ -75,7 +75,7 @@ void lpc_from_autocorr(const std::vector<double>& r, std::vector<double>& a) {
     }
 }
 
-void formants(const std::vector<double>& a, float outF[5], float outB[5]) {
+void formants(const std::vector<double>& a, float outF[10], float outB[10]) {
     const int p = (int)a.size() - 1;
     std::vector<double> c(p + 1); c[0] = 1.0;
     for (int i = 1; i <= p; ++i) c[i] = a[i];
@@ -123,10 +123,10 @@ void formants(const std::vector<double>& a, float outF[5], float outB[5]) {
         const double mag = std::sqrt(r.first*r.first + r.second*r.second);
         const double f = std::atan2(r.second, r.first) * kSR / (2 * M_PI);
         const double bw = -std::log(std::max(1e-6, mag)) * kSR / M_PI;
-        if (f > 90 && f < kSR/2 - 200 && bw > 20 && bw < 900) fv.push_back({(float)f, (float)bw});
+        if (f > 90 && f < kSR/2 - 150 && bw > 20 && bw < 1200) fv.push_back({(float)f, (float)bw});
     }
     std::sort(fv.begin(), fv.end());
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 10; ++i) {
         outF[i] = i < (int)fv.size() ? fv[i].first : 0;
         outB[i] = i < (int)fv.size() ? fv[i].second : 0;
     }
@@ -208,9 +208,45 @@ int main(int argc, char** argv) {
         src.swap(rs);
     }
 
+    // 预扫描：取前 6 秒估计输入的中性 F1-F10
+    static const float kRef[10] = {500, 1500, 2500, 3500, 4500, 5600, 6500, 7500, 8500, 10000};
+    float inMean[10] = {0};
+    float ratio[10];
+    {
+        const size_t limit = std::min(src.size(), (size_t)(kSR * 6));
+        std::vector<std::vector<float>> acc(10);
+        std::vector<double> r(kOrder + 1, 0.0);
+        for (size_t pos = 0; pos + kWin <= limit; pos += kFrameN) {
+            std::vector<float> x(src.begin() + pos, src.begin() + pos + kWin);
+            for (int k = 0; k <= kOrder; ++k) {
+                double sum = 0;
+                for (int i = 0; i + k < kWin; ++i) sum += x[i] * x[i + k];
+                r[k] = sum;
+            }
+            std::vector<double> a; lpc_from_autocorr(r, a);
+            float f10[10], b10[10]; formants(a, f10, b10);
+            for (int k = 0; k < 10; ++k) if (f10[k] > 90) acc[k].push_back(f10[k]);
+        }
+        for (int k = 0; k < 10; ++k) {
+            if (acc[k].empty()) { inMean[k] = kRef[k]; continue; }
+            std::sort(acc[k].begin(), acc[k].end());
+            inMean[k] = acc[k][acc[k].size() / 2];
+            ratio[k] = std::clamp(inMean[k] / kRef[k], 0.75f, 1.35f);
+        }
+    }
+
     tts::VoiceParams vp = tts::DefaultVoiceParams();
     vx::applyVoice(vx::voiceByName(argv[3]), vp);
     vp.f0_scale = 1.0f;
+    // 软件自身的 F4-F10 按输入偏移量移动
+    const float fscale = (float)std::atof(argv[6]) / 2500.f;   // 相对 bF3 的音色缩放
+    vp.f4  = 3500.f  * ratio[3] * fscale;
+    vp.f5  = 4500.f  * ratio[4] * fscale;
+    vp.f6  = 5600.f  * ratio[5] * fscale;
+    vp.f7  = 6500.f  * ratio[6] * fscale;
+    vp.f8  = 7500.f  * ratio[7] * fscale;
+    vp.f9  = 8500.f  * ratio[8] * fscale;
+    vp.f10 = 10000.f * ratio[9] * fscale;
 
     Ring inRing(1 << 16), outRing(1 << 16);
     std::vector<float> pcm;
@@ -263,7 +299,7 @@ int main(int argc, char** argv) {
                 r[k] = s;
             }
             std::vector<double> a; lpc_from_autocorr(r, a);
-            float ff[5], bb[5]; formants(a, ff, bb);
+            float ff[10], bb[10]; formants(a, ff, bb);
             double e = 0; for (float v : frame) e += v*v;
             e = std::sqrt(e / frame.size());
 
@@ -291,10 +327,7 @@ int main(int argc, char** argv) {
                     // 基准取内置元音表，偏移量由输入共振峰相对其均值的比例决定
                     const float base = kVow[best][k];
                     const float gender = bF[k] / (k == 0 ? 500.f : (k == 1 ? 1500.f : 2500.f));
-                    if (ff[k] > 100) meanF[k] = meanF[k] < 1 ? ff[k] : meanF[k]*0.995f + ff[k]*0.005f;
-                    const float ratio = (ff[k] > 100 && meanF[k] > 1)
-                                            ? std::clamp(ff[k] / meanF[k], 0.8f, 1.25f) : 1.f;
-                    tf[k] = base * gender * ratio;
+                    tf[k] = base * gender * ratio[k];
                 }
             } else {
                 for (int k = 0; k < 3; ++k) tf[k] = bF[k];
