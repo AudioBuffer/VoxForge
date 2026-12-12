@@ -25,7 +25,18 @@ int main(int argc, char** argv) {
         return 0;
     }
     const std::string in = argv[2];
-    const bool bin = in.size() > 5 && in.substr(in.size() - 5) == ".vfsl";
+    // 强加载：后缀不确定时按内容判断（magic 决定二进制/文本）
+    bool bin = in.size() > 5 && in.substr(in.size() - 5) == ".vfsl";
+    if (!bin) {
+        FILE* probe = std::fopen(in.c_str(), "rb");
+        if (probe) {
+            char magic[4] = {0};
+            if (std::fread(magic, 1, 4, probe) == 4 &&
+                std::memcmp(magic, "VFSL", 4) == 0)
+                bin = true;
+            std::fclose(probe);
+        }
+    }
     vx::VfsProject p;
     if (!(bin ? vx::loadVfsl(in, p) : vx::loadVfsText(in, p))) {
         std::fprintf(stderr, "读取失败: %s\n", in.c_str());
